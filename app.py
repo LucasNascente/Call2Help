@@ -1,4 +1,4 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request
 
 app = Flask(__name__)
 
@@ -7,9 +7,32 @@ app = Flask(__name__)
 def inicio():
     return render_template("inicio.html", nome_projeto="Call2Help")
 
-@app.get("/chamados/novo")
+@app.route("/chamados/novo", methods=["GET", "POST"])
 def abrir_chamado():
-    return render_template("abrir_chamado.html", nome_projeto="Call2Help")
+    titulo = ""
+    descricao = ""
+    erro = ""
+    titulo_validado = ""
+
+    if request.method == "POST":
+        titulo = request.form.get("titulo", "").strip()
+        descricao = request.form.get("descricao", "").strip()
+
+        if not titulo or not descricao:
+            erro = "Preencha o título e a descrição do chamado."
+        else:
+            titulo_validado = titulo
+            titulo = ""
+            descricao = ""
+
+    return render_template(
+        "abrir_chamado.html",
+        nome_projeto="Call2Help",
+        titulo=titulo,
+        descricao=descricao,
+        erro=erro,
+        titulo_validado=titulo_validado,
+    )
 
 @app.get("/chamados")
 def meus_chamados():

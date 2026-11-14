@@ -2,5 +2,26 @@
 
 {% block conteudo %}
     <h1>Abrir chamado</h1>
-    <p>Solicite atendimento de TI.</p>
+
+    {% if erro %}
+        <p role="alert">{{ erro }}</p>
+    {% endif %}
+
+    {% if titulo_validado %}
+        <p>Dados validados para o chamado “{{ titulo_validado }}”.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('abrir_chamado') }}">
+        <p>
+            <label for="titulo">Título</label><br>
+            <input id="titulo" name="titulo" value="{{ titulo }}" required>
+        </p>
+
+        <p>
+            <label for="descricao">Descrição</label><br>
+            <textarea id="descricao" name="descricao" rows="5" required>{{ descricao }}</textarea>
+        </p>
+
+        <button type="submit">Enviar chamado</button>
+    </form>
 {% endblock %}
