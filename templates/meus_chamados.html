@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+    <h1>Meus chamados</h1>
+    <ul>
+        <li>
+            <a href="{{ url_for('detalhes_chamado', chamado_id=1) }}">
+                #1 — Computador sem acesso à internet
+            </a>
+        </li>
+    </ul>
+{% endblock %}

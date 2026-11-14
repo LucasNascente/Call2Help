@@ -5,6 +5,11 @@
     <title>{{ nome_projeto }}</title>
 </head>
 <body>
+    <nav>
+    <a href="{{ url_for('inicio') }}">Início</a>
+    <a href="{{ url_for('abrir_chamado') }}">Abrir chamado</a>
+    <a href="{{ url_for('meus_chamados') }}">Meus chamados</a>
+    </nav>
     <main>
         {% block conteudo %}{% endblock %}
     </main>
