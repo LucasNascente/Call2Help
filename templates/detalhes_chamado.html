@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 
 {% block conteudo %}
-    <h1>Chamado #{{ chamado_id }}</h1>
-    <p>Computador sem acesso à internet.</p>
-    <p>Status: Aberto</p>
+    <h1>Chamado #{{ chamado.id }}</h1>
+    <h2>{{ chamado.titulo }}</h2>
+    <p>{{ chamado.descricao }}</p>
+    <p>Status: {{ chamado.status }}</p>
     <a href="{{ url_for('meus_chamados') }}">Voltar para Meus chamados</a>
 {% endblock %}

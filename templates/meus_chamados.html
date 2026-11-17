@@ -2,11 +2,18 @@
 
 {% block conteudo %}
     <h1>Meus chamados</h1>
-    <ul>
-        <li>
-            <a href="{{ url_for('detalhes_chamado', chamado_id=1) }}">
-                #1 — Computador sem acesso à internet
-            </a>
-        </li>
-    </ul>
+
+    {% if chamados %}
+        <ul>
+            {% for chamado in chamados %}
+                <li>
+                    <a href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">
+                        #{{ chamado.id }} — {{ chamado.titulo }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Nenhum chamado cadastrado.</p>
+    {% endif %}
 {% endblock %}
