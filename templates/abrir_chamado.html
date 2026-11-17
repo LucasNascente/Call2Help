@@ -18,6 +18,25 @@
             <textarea id="descricao" name="descricao" rows="5" required>{{ descricao }}</textarea>
         </p>
 
+        <p>
+            <label for="impacto">Quem foi afetado?</label><br>
+            <select id="impacto" name="impacto" required>
+                <option value="">Selecione</option>
+                <option value="pessoa">Uma pessoa</option>
+                <option value="equipe">Uma equipe</option>
+                <option value="unidade">A unidade inteira</option>
+            </select>
+        </p>
+
+        <p>
+            <label for="atividade_continua">A atividade consegue continuar?</label><br>
+            <select id="atividade_continua" name="atividade_continua" required>
+                <option value="">Selecione</option>
+                <option value="sim">Sim</option>
+                <option value="nao">Não</option>
+            </select>
+        </p>
+
         <button type="submit">Enviar chamado</button>
     </form>
 {% endblock %}
