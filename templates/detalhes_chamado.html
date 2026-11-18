@@ -5,5 +5,6 @@
     <h2>{{ chamado.titulo }}</h2>
     <p>{{ chamado.descricao }}</p>
     <p>Status: {{ chamado.status }}</p>
+    <p>Prioridade sugerida: {{ prioridade or "Sem dados para calcular" }}</p>
     <a href="{{ url_for('meus_chamados') }}">Voltar para Meus chamados</a>
 {% endblock %}

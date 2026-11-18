@@ -6,6 +6,15 @@ from psycopg.rows import dict_row
 load_dotenv()
 app = Flask(__name__)
 
+def sugerir_prioridade(impacto, atividade_continua):
+    if impacto == "unidade" and not atividade_continua:
+        return "Extrema"
+
+    if impacto == "unidade" or not atividade_continua:
+        return "Alta"
+
+    return "Baixa"
+
 
 @app.get("/")
 def inicio():
@@ -20,19 +29,29 @@ def abrir_chamado():
     if request.method == "POST":
         titulo = request.form.get("titulo", "").strip()
         descricao = request.form.get("descricao", "").strip()
+        impacto = request.form.get("impacto", "")
+        resposta_atividade = request.form.get("atividade_continua", "")
 
         if not titulo or not descricao:
             erro = "Preencha o título e a descrição do chamado."
+        elif impacto not in ("pessoa", "equipe", "unidade"):
+            erro = "Selecione quem foi afetado."
+        elif resposta_atividade not in ("sim", "nao"):
+            erro = "Informe se a atividade consegue continuar."
         else:
+            atividade_continua = resposta_atividade == "sim"
+
             try:
                 with psycopg.connect() as conexao:
                     resultado = conexao.execute(
                         """
-                        INSERT INTO chamados (titulo, descricao)
-                        VALUES (%s, %s)
+                        INSERT INTO chamados (
+                            titulo, descricao, impacto, atividade_continua
+                        )
+                        VALUES (%s, %s, %s, %s)
                         RETURNING id
                         """,
-                        (titulo, descricao),
+                        (titulo, descricao, impacto, atividade_continua),
                     )
                     chamado_id = resultado.fetchone()[0]
             except psycopg.Error:
@@ -71,7 +90,7 @@ def detalhes_chamado(chamado_id):
     with psycopg.connect(row_factory=dict_row) as conexao:
         chamado = conexao.execute(
             """
-            SELECT id, titulo, descricao, status
+            SELECT id, titulo, descricao, status, impacto, atividade_continua
             FROM chamados
             WHERE id = %s
             """,
@@ -81,8 +100,16 @@ def detalhes_chamado(chamado_id):
     if chamado is None:
         abort(404)
 
+    prioridade = None
+    if chamado["impacto"] is not None and chamado["atividade_continua"] is not None:
+        prioridade = sugerir_prioridade(
+            chamado["impacto"],
+            chamado["atividade_continua"],
+        )
+
     return render_template(
         "detalhes_chamado.html",
         nome_projeto="Call2Help",
         chamado=chamado,
+        prioridade=prioridade,
     )
