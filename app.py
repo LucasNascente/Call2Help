@@ -25,7 +25,7 @@ def sugerir_prioridade(impacto, atividade_continua):
 # Página inicial do Call2Help.
 @app.get("/")
 def inicio():
-    return render_template("inicio.html", nome_projeto="Call2Help")
+    return render_template("Inicio.html", nome_projeto="Call2Help")
 
 
 # Exibe o formulário no GET e valida e grava o chamado no POST.

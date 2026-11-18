@@ -1,10 +1,28 @@
 # Call2Help
 
-Projeto de portfólio para atendimento de chamados de TI, manutenção de equipamentos e serviços de campo. A versão atual permite abrir chamados, listar os registros e consultar seus detalhes. Os dados são gravados no PostgreSQL.
+Projeto de portfólio para atendimento de chamados de TI, manutenção de equipamentos e serviços de campo. A aplicação usa Python, Flask e Jinja para as páginas e Psycopg para acessar o PostgreSQL.
+
+## O que funciona hoje
+
+- Abrir chamados com título, descrição, alcance do impacto e informação sobre a continuidade da atividade.
+- Listar chamados e consultar seus detalhes, incluindo a prioridade sugerida.
+- Consultar a fila de chamados abertos por prioridade e tempo de espera. Dentro da mesma prioridade, os chamados mais antigos aparecem primeiro.
+- Solicitar acesso informando nome, e-mail e unidade. O pedido fica pendente, com um pedido pendente por e-mail.
+- Criar a primeira conta de administrador pelo terminal do Flask.
+
+| Quem foi afetado | A atividade continua | A atividade parou |
+| --- | --- | --- |
+| Uma pessoa | Baixa | Alta |
+| Uma equipe | Baixa | Alta |
+| A unidade inteira | Alta | Extrema |
+
+Os chamados cadastrados antes das perguntas de impacto aparecem como **Sem dados** na fila e ficam depois dos chamados com prioridade calculada.
+
+O projeto está em desenvolvimento local. O menu reúne as telas disponíveis para teste. Login, permissões por perfil, aprovação das solicitações e atribuição de chamados ainda serão implementados.
 
 ## Como rodar no Windows
 
-Com o Python 3.12 instalado, abra o PowerShell na pasta do projeto e execute:
+Você precisa de Python 3.12, PostgreSQL e pgAdmin. Abra o PowerShell na pasta do projeto e execute:
 
 ```powershell
 python -m venv .venv
@@ -12,24 +30,63 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-No pgAdmin, crie um banco chamado `call2help`. Abra o **Query Tool** desse banco e execute o conteúdo de `sql/schema.sql` uma vez para criar a tabela `chamados`. Em seguida, execute `sql/002_impacto_chamados.sql` e `sql/003_solicitacoes_acesso.sql` , nessa ordem, uma vez em cada banco novo.
+### 1. Preparar o banco
 
-Na mesma pasta do `app.py`, crie um arquivo `.env` com esta configuração:
+No pgAdmin, crie um banco chamado `call2help`. No **Query Tool** desse banco, execute o conteúdo de cada arquivo abaixo, uma vez e na ordem indicada:
+
+1. `sql/schema.sql`
+2. `sql/002_impacto_chamados.sql`
+3. `sql/003_solicitacoes_acesso.sql`
+4. `sql/004_usuarios.sql`
+
+Se estiver retomando o projeto em um banco já configurado, execute apenas os scripts que ainda faltam.
+
+Para testar o formulário de acesso, cadastre unidades de exemplo no Query Tool:
+
+```sql
+INSERT INTO unidades (nome)
+VALUES ('Unidade Centro'), ('Unidade Norte')
+ON CONFLICT (nome) DO NOTHING;
+```
+
+### 2. Configurar a conexão
+
+Na pasta do `app.py`, crie um arquivo `.env` com os dados do seu PostgreSQL:
 
 ```dotenv
 PGHOST=localhost
 PGPORT=5432
 PGDATABASE=call2help
 PGUSER=postgres
-PGPASSWORD='SUA_SENHA_AQUI'
+PGPASSWORD='SUA_SENHA_DO_POSTGRES_AQUI'
 ```
 
-Preencha a senha apenas no `.env` local. Se o banco já existir com outro nome, como `call2hellp`, use esse nome em `PGDATABASE`. Os chamados gravados ficam no PostgreSQL de cada máquina.
+Use em `PGDATABASE` o nome real do banco. Se ele já foi criado como `call2hellp`, por exemplo, mantenha esse nome. O `.env` é ignorado pelo Git. As credenciais e os registros do banco ficam no ambiente local.
 
-Com o PostgreSQL rodando, inicie o Flask:
+### 3. Criar a primeira conta de administrador
+
+Com o ambiente virtual ativado e o PostgreSQL rodando, execute:
+
+```powershell
+python -m flask --app app acesso criar-admin
+```
+
+Informe nome, e-mail e uma senha única com pelo menos 12 caracteres. O terminal pede a confirmação e oculta a senha enquanto você digita. O PostgreSQL armazena o hash da senha. A conta criada será usada na futura tela de login.
+
+### 4. Iniciar o Flask
 
 ```powershell
 python -m flask --app app run
 ```
 
-Abra [Call2Help](http://127.0.0.1:5000) no navegador.
+Abra o [Call2Help](http://127.0.0.1:5000) no navegador. Para parar o servidor, pressione **Ctrl + C** no terminal.
+
+## Estrutura do projeto
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `app.py` | Configuração do Flask, rotas de chamados e regra de prioridade |
+| `acesso.py` | Formulário de solicitação de acesso e comando de criação de administrador |
+| `templates/` | Páginas HTML renderizadas pelo Jinja |
+| `sql/` | Scripts para montar e atualizar o banco PostgreSQL |
+| `requirements.txt` | Dependências Python do projeto |

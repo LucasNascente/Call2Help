@@ -1,8 +1,9 @@
 import re
-
 import psycopg
 from flask import Blueprint, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
+import click
+from werkzeug.security import generate_password_hash
 
 acesso = Blueprint("acesso", __name__)
 
@@ -51,3 +52,42 @@ def solicitar_acesso():
         erro=erro,
         enviado=request.method == "GET" and request.args.get("enviado") == "1",
     )
+
+# Cria uma conta de administrador pelo terminal do Flask.
+@acesso.cli.command("criar-admin")
+def criar_admin():
+    nome = click.prompt("Nome").strip()
+    email = click.prompt("E-mail").strip().lower()
+
+    if not nome or len(nome) > 120:
+        raise click.ClickException("Informe um nome com até 120 caracteres.")
+
+    if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        raise click.ClickException("Informe um e-mail válido.")
+
+    senha = click.prompt(
+        "Senha (pelo menos 12 caracteres)",
+        hide_input=True,
+        confirmation_prompt=True,
+    )
+
+    if len(senha) < 12:
+        raise click.ClickException("A senha precisa ter pelo menos 12 caracteres.")
+
+    senha_hash = generate_password_hash(senha)
+
+    with psycopg.connect() as conexao:
+        usuario = conexao.execute(
+            """
+            INSERT INTO usuarios (nome, email, senha_hash, perfil)
+            VALUES (%s, %s, %s, 'administrador')
+            ON CONFLICT (email) DO NOTHING
+            RETURNING id
+            """,
+            (nome, email, senha_hash),
+        ).fetchone()
+
+    if usuario is None:
+        raise click.ClickException("Já existe uma conta com esse e-mail.")
+
+    click.echo(f"Administrador criado com ID {usuario[0]}.")
