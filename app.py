@@ -6,7 +6,12 @@ from psycopg.rows import dict_row
 load_dotenv()
 app = Flask(__name__)
 
+
+# Calcula a prioridade a partir do impacto e da continuidade da atividade.
 def sugerir_prioridade(impacto, atividade_continua):
+    if impacto is None or atividade_continua is None:
+        return None
+
     if impacto == "unidade" and not atividade_continua:
         return "Extrema"
 
@@ -16,10 +21,13 @@ def sugerir_prioridade(impacto, atividade_continua):
     return "Baixa"
 
 
+# Página inicial do Call2Help.
 @app.get("/")
 def inicio():
     return render_template("inicio.html", nome_projeto="Call2Help")
 
+
+# Exibe o formulário no GET e valida e grava o chamado no POST.
 @app.route("/chamados/novo", methods=["GET", "POST"])
 def abrir_chamado():
     titulo = ""
@@ -71,6 +79,8 @@ def abrir_chamado():
         erro=erro,
     )
 
+
+# Exibe a lista de chamados cadastrados, com os mais recentes primeiro.
 @app.get("/chamados")
 def meus_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
@@ -85,6 +95,7 @@ def meus_chamados():
     )
 
 
+# Busca um chamado pelo ID e exibe seus detalhes e a prioridade sugerida.
 @app.get("/chamados/<int:chamado_id>")
 def detalhes_chamado(chamado_id):
     with psycopg.connect(row_factory=dict_row) as conexao:
@@ -100,16 +111,48 @@ def detalhes_chamado(chamado_id):
     if chamado is None:
         abort(404)
 
-    prioridade = None
-    if chamado["impacto"] is not None and chamado["atividade_continua"] is not None:
-        prioridade = sugerir_prioridade(
-            chamado["impacto"],
-            chamado["atividade_continua"],
-        )
+    prioridade = sugerir_prioridade(
+        chamado["impacto"],
+        chamado["atividade_continua"],
+    )
 
     return render_template(
         "detalhes_chamado.html",
         nome_projeto="Call2Help",
         chamado=chamado,
         prioridade=prioridade,
+    )
+
+
+# Exibe a fila de chamados abertos com prioridade e tempo de espera.
+@app.get("/fila")
+def fila_chamados():
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        chamados = conexao.execute(
+            """
+            SELECT id, titulo, status, impacto, atividade_continua,
+                   FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - criado_em)) / 60)
+                       ::integer AS espera_minutos
+            FROM chamados
+            WHERE status = %s
+            ORDER BY criado_em ASC, id ASC
+            """,
+            ("Aberto",),
+        ).fetchall()
+
+    ordem_prioridade = {"Extrema": 0, "Alta": 1, "Baixa": 2, None: 3}
+
+    for chamado in chamados:
+        chamado["prioridade"] = sugerir_prioridade(
+            chamado["impacto"],
+            chamado["atividade_continua"],
+        )
+
+    # Entre chamados da mesma prioridade, mantém os mais antigos primeiro.
+    chamados.sort(key=lambda chamado: ordem_prioridade[chamado["prioridade"]])
+
+    return render_template(
+        "fila_chamados.html",
+        nome_projeto="Call2Help",
+        chamados=chamados,
     )

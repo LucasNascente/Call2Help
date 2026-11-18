@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+    <h1>Fila de chamados</h1>
+
+    {% if chamados %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Chamado</th>
+                    <th scope="col">Prioridade sugerida</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Tempo de espera</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for chamado in chamados %}
+                    {% set minutos = chamado.espera_minutos %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">
+                                #{{ chamado.id }} — {{ chamado.titulo }}
+                            </a>
+                        </td>
+                        <td>{{ chamado.prioridade or "Sem dados" }}</td>
+                        <td>{{ chamado.status }}</td>
+                        <td>
+                            {% if minutos == 0 %}
+                                Menos de 1 min
+                            {% elif minutos < 60 %}
+                                {{ minutos }} min
+                            {% elif minutos < 1440 %}
+                                {{ minutos // 60 }} h {{ minutos % 60 }} min
+                            {% else %}
+                                {{ minutos // 1440 }} d {{ (minutos % 1440) // 60 }} h
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>Nenhum chamado aberto na fila.</p>
+    {% endif %}
+{% endblock %}
