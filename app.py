@@ -2,10 +2,11 @@ import psycopg
 from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
+from acesso import acesso
 
 load_dotenv()
 app = Flask(__name__)
-
+app.register_blueprint(acesso)
 
 # Calcula a prioridade a partir do impacto e da continuidade da atividade.
 def sugerir_prioridade(impacto, atividade_continua):
