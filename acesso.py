@@ -1,12 +1,43 @@
 import re
 import psycopg
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
 from werkzeug.security import generate_password_hash
 
 acesso = Blueprint("acesso", __name__)
 
+# Exibe o formulário e autentica a conta de administrador.
+@acesso.route("/login", methods=["GET", "POST"])
+def login():
+    erro = ""
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        senha = request.form.get("senha", "")
+
+        # Busca a conta pelo e-mail e limita o login ao perfil de administrador.
+        with psycopg.connect(row_factory=dict_row) as conexao:
+            usuario = conexao.execute(
+                """
+                SELECT id, senha_hash
+                FROM usuarios
+                WHERE email = %s AND perfil = 'administrador'
+                """,
+                (email,),
+            ).fetchone()
+
+        # Confere a senha com o hash salvo e inicia a sessão com o ID da conta.
+        if usuario and check_password_hash(usuario["senha_hash"], senha):
+            session.clear()
+            session["admin_id"] = usuario["id"]
+            return redirect(url_for("acesso.login"), code=303)
+
+        # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
+        erro = "E-mail ou senha inválidos."
+
+    return render_template("login.html", nome_projeto="Call2Help", erro=erro)
 
 # Exibe o formulário e registra novos pedidos de acesso como pendentes.
 @acesso.route("/solicitar-acesso", methods=["GET", "POST"])

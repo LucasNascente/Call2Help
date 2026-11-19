@@ -3,9 +3,11 @@ from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
 from acesso import acesso
+import os
 
 load_dotenv()
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.register_blueprint(acesso)
 
 # Calcula a prioridade a partir do impacto e da continuidade da atividade.

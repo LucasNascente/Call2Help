@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1>Entrar no Call2Help</h1>
+
+{% if session.get("admin_id") %}
+    <p>Você entrou como administrador.</p>
+{% else %}
+    {% if erro %}
+        <p role="alert">{{ erro }}</p>
+    {% endif %}
+
+    <form method="post">
+        <p>
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email"
+                   autocomplete="username" required>
+        </p>
+        <p>
+            <label for="senha">Senha</label>
+            <input id="senha" name="senha" type="password"
+                   autocomplete="current-password" required>
+        </p>
+        <button type="submit">Entrar</button>
+    </form>
+
+    <p><a href="{{ url_for('acesso.solicitar_acesso') }}">Solicitar acesso</a></p>
+{% endif %}
+{% endblock %}
