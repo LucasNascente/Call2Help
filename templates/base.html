@@ -12,6 +12,8 @@
     <a href="{{ url_for('fila_chamados') }}">Fila de chamados</a>
     {% if session.get("admin_id") %}
     <a href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
+    {% elif session.get("cliente_id") %}
+    <a href="{{ url_for('acesso.login') }}">Minha conta</a>
     {% else %}
     <a href="{{ url_for('acesso.login') }}">Entrar</a>
     {% endif %}

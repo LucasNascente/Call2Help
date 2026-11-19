@@ -1,11 +1,12 @@
 from secrets import token_urlsafe
 import re
 import psycopg
-from flask import Blueprint, redirect, render_template, request, session, url_for, abort, flash 
+from flask import Blueprint, redirect, render_template, request, session, url_for, abort, flash, current_app
 from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
 from werkzeug.security import generate_password_hash
+from itsdangerous import BadData, URLSafeTimedSerializer
 
 acesso = Blueprint("acesso", __name__)
 
@@ -18,22 +19,28 @@ def login():
         email = request.form.get("email", "").strip().lower()
         senha = request.form.get("senha", "")
 
-        # Busca a conta pelo e-mail e limita o login ao perfil de administrador.
+                # Busca a conta pelo e-mail e identifica o perfil para abrir a tela certa.
         with psycopg.connect(row_factory=dict_row) as conexao:
             usuario = conexao.execute(
                 """
-                SELECT id, senha_hash
+                SELECT id, senha_hash, perfil
                 FROM usuarios
-                WHERE email = %s AND perfil = 'administrador'
+                WHERE email = %s AND perfil IN ('administrador', 'cliente')
                 """,
                 (email,),
             ).fetchone()
 
-        # Confere a senha com o hash salvo e inicia a sessão com o ID da conta.
+        # Inicia uma nova sessão depois de conferir a senha.
         if usuario and check_password_hash(usuario["senha_hash"], senha):
             session.clear()
-            session["admin_id"] = usuario["id"]
-            return redirect(url_for("acesso.pedidos_pendentes"), code=303)
+
+            if usuario["perfil"] == "administrador":
+                session["admin_id"] = usuario["id"]
+                return redirect(url_for("acesso.pedidos_pendentes"), code=303)
+
+            session["cliente_id"] = usuario["id"]
+            session["token_sair"] = token_urlsafe(32)
+            return redirect(url_for("acesso.login"), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
         erro = "E-mail ou senha inválidos."
@@ -113,7 +120,7 @@ def decidir_solicitacao(pedido_id):
 # Encerra a sessão quando o administrador envia o formulário Sair.
 @acesso.post("/sair")
 def sair():
-    if "admin_id" not in session:
+    if "admin_id" not in session and "cliente_id" not in session:
         return redirect(url_for("acesso.login"), code=303)
 
     token = session.get("token_sair")
@@ -206,3 +213,98 @@ def criar_admin():
         raise click.ClickException("Já existe uma conta com esse e-mail.")
 
     click.echo(f"Administrador criado com ID {usuario[0]}.")
+
+# Assina convites de ativação com a chave do Flask.
+def assinador_convite():
+    return URLSafeTimedSerializer(
+        current_app.secret_key,
+        salt="call2help-ativacao-cliente",
+    )
+
+
+# Gera um convite local para um pedido aprovado que ainda não tem conta.
+@acesso.cli.command("gerar-convite")
+@click.argument("pedido_id", type=int)
+def gerar_convite(pedido_id):
+    with psycopg.connect() as conexao:
+        pedido = conexao.execute(
+            """
+            SELECT s.id
+            FROM solicitacoes_acesso AS s
+            WHERE s.id = %s AND s.status = 'Aprovada'
+              AND NOT EXISTS (
+                  SELECT 1 FROM usuarios AS u WHERE u.email = s.email
+              )
+            """,
+            (pedido_id,),
+        ).fetchone()
+
+    if pedido is None:
+        raise click.ClickException(
+            "O pedido precisa estar aprovado e o e-mail precisa estar sem conta."
+        )
+
+    token = assinador_convite().dumps(pedido_id)
+    click.echo(f"http://127.0.0.1:5000/ativar-conta/{token}")
+
+
+# Permite que o cliente defina a senha usando um convite válido.
+@acesso.route("/ativar-conta/<token>", methods=["GET", "POST"])
+def ativar_conta(token):
+    try:
+        pedido_id = assinador_convite().loads(token, max_age=24 * 60 * 60)
+    except BadData:
+        abort(400, description="Convite inválido ou expirado.")
+
+    erro = ""
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        pedido = conexao.execute(
+            """
+            SELECT s.email
+            FROM solicitacoes_acesso AS s
+            WHERE s.id = %s AND s.status = 'Aprovada'
+              AND NOT EXISTS (
+                  SELECT 1 FROM usuarios AS u WHERE u.email = s.email
+              )
+            """,
+            (pedido_id,),
+        ).fetchone()
+
+        if pedido is None:
+            abort(409, description="Este convite não está mais disponível.")
+
+        if request.method == "POST":
+            senha = request.form.get("senha", "")
+            confirmacao = request.form.get("confirmacao", "")
+
+            if not 12 <= len(senha) <= 128:
+                erro = "Use uma senha de 12 a 128 caracteres."
+            elif senha != confirmacao:
+                erro = "As senhas precisam ser iguais."
+            else:
+                # Copia os dados do pedido aprovado e impede uma segunda conta.
+                usuario = conexao.execute(
+                    """
+                    INSERT INTO usuarios (nome, email, senha_hash, perfil, unidade_id)
+                    SELECT nome, email, %s, 'cliente', unidade_id
+                    FROM solicitacoes_acesso
+                    WHERE id = %s AND status = 'Aprovada'
+                    ON CONFLICT (email) DO NOTHING
+                    RETURNING id
+                    """,
+                    (generate_password_hash(senha), pedido_id),
+                ).fetchone()
+
+                if usuario is None:
+                    abort(409, description="Este convite não está mais disponível.")
+
+                session.clear()
+                flash("Conta ativada. Entre com seu e-mail e sua senha.")
+                return redirect(url_for("acesso.login"), code=303)
+
+    return render_template(
+        "ativar_conta.html",
+        nome_projeto="Call2Help",
+        email=pedido["email"],
+        erro=erro,
+    )
