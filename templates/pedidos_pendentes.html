@@ -3,6 +3,10 @@
 {% block conteudo %}
 <h1>Solicitações de acesso pendentes</h1>
 
+{% for mensagem in get_flashed_messages() %}
+    <p role="status">{{ mensagem }}</p>
+{% endfor %}
+
 {% if pedidos %}
     <table>
         <thead>
@@ -10,6 +14,7 @@
                 <th scope="col">Nome</th>
                 <th scope="col">E-mail</th>
                 <th scope="col">Unidade</th>
+                <th scope="col">Ações</th>
             </tr>
         </thead>
         <tbody>
@@ -18,6 +23,15 @@
                     <td>{{ pedido.nome }}</td>
                     <td>{{ pedido.email }}</td>
                     <td>{{ pedido.unidade }}</td>
+                    <td>
+                        <form method="post"
+                            action="{{ url_for('acesso.decidir_solicitacao', pedido_id=pedido.id) }}">
+                            <input type="hidden" name="token_decisao"
+                                value="{{ session['token_decisao'] }}">
+                            <button type="submit" name="acao" value="aprovar">Aprovar</button>
+                            <button type="submit" name="acao" value="recusar">Recusar</button>
+                        </form>
+                    </td>
                 </tr>
             {% endfor %}
         </tbody>

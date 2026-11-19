@@ -1,7 +1,7 @@
 from secrets import token_urlsafe
 import re
 import psycopg
-from flask import Blueprint, redirect, render_template, request, session, url_for, abort
+from flask import Blueprint, redirect, render_template, request, session, url_for, abort, flash 
 from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
@@ -50,11 +50,15 @@ def pedidos_pendentes():
     if "token_sair" not in session:
         session["token_sair"] = token_urlsafe(32)
 
+        # Cria o token que protege o formulário de decisão.
+    if "token_decisao" not in session:
+        session["token_decisao"] = token_urlsafe(32)
+
     # Mostra os pedidos mais antigos primeiro, com o nome da unidade.
     with psycopg.connect(row_factory=dict_row) as conexao:
         pedidos = conexao.execute(
             """
-            SELECT s.nome, s.email, u.nome AS unidade
+            SELECT s.id, s.nome, s.email, u.nome AS unidade
             FROM solicitacoes_acesso AS s
             JOIN unidades AS u ON u.id = s.unidade_id
             WHERE s.status = 'Pendente'
@@ -68,6 +72,43 @@ def pedidos_pendentes():
         pedidos=pedidos,
     )
 
+# Registra a decisão do administrador sobre um pedido pendente.
+@acesso.post("/admin/solicitacoes/<int:pedido_id>/decidir")
+def decidir_solicitacao(pedido_id):
+    if "admin_id" not in session:
+        return redirect(url_for("acesso.login"), code=303)
+
+    # Confere se o formulário pertence à sessão atual.
+    token = session.get("token_decisao")
+    if not token or request.form.get("token_decisao") != token:
+        abort(403)
+
+    status_por_acao = {
+        "aprovar": "Aprovada",
+        "recusar": "Recusada",
+    }
+    status = status_por_acao.get(request.form.get("acao"))
+    if status is None:
+        abort(400)
+
+    # Só altera pedidos pendentes, inclusive se duas abas enviarem a decisão.
+    with psycopg.connect() as conexao:
+        pedido = conexao.execute(
+            """
+            UPDATE solicitacoes_acesso
+            SET status = %s
+            WHERE id = %s AND status = 'Pendente'
+            RETURNING id
+            """,
+            (status, pedido_id),
+        ).fetchone()
+
+    if pedido is None:
+        flash("A solicitação já foi decidida ou não foi encontrada.")
+    else:
+        flash(f"Solicitação {status.lower()}.")
+
+    return redirect(url_for("acesso.pedidos_pendentes"), code=303)
 
 # Encerra a sessão quando o administrador envia o formulário Sair.
 @acesso.post("/sair")
