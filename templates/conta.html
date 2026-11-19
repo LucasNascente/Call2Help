@@ -1,0 +1,21 @@
+<div class="leitura">
+    <header class="cabecalho"><h1>Meu perfil</h1><p>{{ 'Dados de exemplo para esta tela.' if visual|default(false) else 'Sua conta de acesso ao Call2Help.' }}</p></header>
+    <section class="cartao perfil-cartao">
+        {% if visual|default(false) %}
+        <div class="pessoa perfil-nome"><span class="avatar">LR</span><div><h2>Lucas Rocha</h2><small>Cliente</small></div></div>
+        <dl class="metadados"><div><dt>E-mail</dt><dd>lucas@example.com</dd></div><div><dt>Unidade</dt><dd>Asa Norte</dd></div></dl>
+        {% else %}
+        <div class="pessoa perfil-nome"><span class="avatar">{{ icone('perfil') }}</span><h2>{{ 'Administrador' if session.get('admin_id') else 'Cliente' }}</h2></div>
+        <div class="horizontal">
+            {% if session.get('admin_id') %}<a class="botao primario" href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
+            {% else %}<a class="botao primario" href="{{ url_for('meus_chamados') }}">Ver chamados</a>{% endif %}
+            {% if session.get('token_sair') %}
+            <form method="post" action="{{ url_for('acesso.sair') }}">
+                <input type="hidden" name="token_sair" value="{{ session['token_sair'] }}">
+                <button class="botao" type="submit">{{ icone('sair') }}Sair da conta</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>

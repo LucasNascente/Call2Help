@@ -1,43 +1,40 @@
 {% extends "base.html" %}
-
+{% from "componentes.html" import icone, erro_campo %}
+{% block titulo %}Solicitar acesso{% endblock %}
 {% block conteudo %}
-    <h1>Solicitar acesso</h1>
-
+<section class="auth-pagina">
+    <a class="voltar" href="{{ url_for('acesso.login') }}">{{ icone('esq') }} Voltar para entrar</a>
     {% if enviado %}
-        <p role="status">Solicitação recebida. Aguarde a análise da administração.</p>
-    {% elif not unidades %}
-        <p>Nenhuma unidade disponível para solicitação.</p>
+    <div class="confirmacao"><span class="check">{{ icone('ok') }}</span>
+        <h1>Solicitação recebida</h1>
+        <p>A administração vai conferir seu pedido e a unidade informada.</p>
+        <a class="botao primario" href="{{ url_for('acesso.login') }}">Voltar para entrar</a>
+    </div>
     {% else %}
-        {% if erro %}
-            <p role="alert">{{ erro }}</p>
-        {% endif %}
-
-        <form method="post" action="{{ url_for('acesso.solicitar_acesso') }}">
-            <p>
-                <label for="nome">Nome completo</label><br>
-                <input id="nome" name="nome" value="{{ nome }}"
-                       autocomplete="name" maxlength="120" required>
-            </p>
-
-            <p>
-                <label for="email">E-mail</label><br>
-                <input id="email" name="email" type="email" value="{{ email }}"
-                       autocomplete="email" maxlength="254" required>
-            </p>
-
-            <p>
-                <label for="unidade_id">Unidade</label><br>
-                <select id="unidade_id" name="unidade_id" required>
-                    <option value="">Selecione</option>
-                    {% for unidade in unidades %}
-                        <option value="{{ unidade.id }}"{% if unidade.id == unidade_id %} selected{% endif %}>
-                            {{ unidade.nome }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </p>
-
-            <button type="submit">Enviar solicitação</button>
-        </form>
-    {% endif %}
+    <header class="cabecalho">
+        <h1>Solicitar acesso</h1>
+        <p>Informe seus dados para solicitar uma conta de cliente.</p>
+    </header>
+    {% if not unidades %}
+    <div class="aviso">{{ icone('info') }}Nenhuma unidade disponível. Entre em contato com a administração.</div>
+    {% else %}
+    {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
+    <form method="post" class="pilha" data-validar>
+        <div class="campo">
+            <label for="nome">Nome completo</label>
+            <input name="nome" id="nome" autocomplete="name" maxlength="120" required value="{{ nome }}" aria-describedby="erro-nome">{{ erro_campo('nome') }}</div>
+        <div class="campo">
+            <label for="email">E-mail</label>
+            <input type="email" name="email" id="email" autocomplete="email" maxlength="254" required value="{{ email }}" aria-describedby="erro-email">{{ erro_campo('email') }}</div>
+        <div class="campo">
+            <label for="unidade_id">Unidade</label>
+            <select name="unidade_id" id="unidade_id" required aria-describedby="erro-unidade_id">
+                <option value="">Selecione sua unidade</option>
+                {% for u in unidades %}
+                <option value="{{ u.id }}" {% if u.id == unidade_id %}selected{% endif %}>{{ u.nome }}</option>
+                {% endfor %}
+            </select>{{ erro_campo('unidade_id') }}</div>
+        <button type="submit" class="botao primario largo">Enviar solicitação</button>
+    </form>{% endif %}{% endif %}
+</section>
 {% endblock %}

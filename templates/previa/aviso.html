@@ -1,0 +1,13 @@
+<aside class="barra-previa" aria-label="Prévia da interface">
+    <span><strong>Prévia visual</strong> · Dados de exemplo</span>
+    <div><details class="estados-previa"><summary>Ver estados</summary>
+        <nav aria-label="Estados visuais">
+            <a href="{{ url_for('inicio', visual='novo', estado='enviando') }}">Enviando</a>
+            <a href="{{ url_for('inicio', visual='sucesso') }}">Sucesso</a>
+            <a href="{{ url_for('inicio', visual='novo', estado='invalido') }}">Campo inválido</a>
+            <a href="{{ url_for('inicio', visual='novo', estado='conexao') }}">Falha de conexão</a>
+            <a href="{{ url_for('inicio', visual='lista', estado='vazio') }}">Lista vazia</a>
+            <a href="{{ url_for('inicio', visual='lista', estado='carregando') }}">Carregando</a>
+        </nav>
+    </details><a href="{{ url_for('inicio') }}">Sair da prévia</a></div>
+</aside>

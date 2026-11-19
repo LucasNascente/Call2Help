@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from 'componentes.html' import icone %}
+{% block titulo %}Chamado aberto{% endblock %}{% block caminho %}Confirmação{% endblock %}
+{% block conteudo %}
+<section class="resultado confirmacao">
+    <span class="check">{{ icone('ok') }}</span><h1>Chamado aberto!</h1>
+    <p>Exemplo de confirmação do chamado <strong>#{{ chamado.id }}</strong>.</p>
+    <div class="horizontal">
+        <a class="botao primario" href="{{ url_for('inicio',visual='detalhe',id=chamado.id) }}">Ver chamado</a>
+        <a class="botao" href="{{ url_for('inicio',visual='lista') }}">Voltar aos chamados</a>
+    </div>
+</section>{% endblock %}

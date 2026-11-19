@@ -1,0 +1,45 @@
+{% macro icone(nome, classe='') -%}
+<svg class="ico {{ classe }}" width="20" height="20" aria-hidden="true" focusable="false"><use href="{{ url_for('static', filename='img/icones.svg') }}#{{ nome }}"></use></svg>
+{%- endmacro %}
+{% macro marca() -%}
+<a class="marca" href="{{ url_for('inicio', visual='lista') if visual|default(false) else url_for('inicio') }}" aria-label="Call2Help, início">
+    <img class="simbolo" src="{{ url_for('static', filename='img/simbolo.png') }}" alt="">
+    <img class="nome nome-claro" src="{{ url_for('static', filename='img/nome-claro.png') }}" alt="">
+    <img class="nome nome-escuro" src="{{ url_for('static', filename='img/nome-escuro.png') }}" alt="">
+</a>
+{%- endmacro %}
+{% macro tema() -%}
+<div class="tema" role="group" aria-label="Tema de exibição" data-tema-controles hidden>
+    <button type="button" data-tema="claro" aria-label="Tema claro" title="Tema claro" aria-pressed="true">{{ icone('sol') }}</button>
+    <button type="button" data-tema="escuro" aria-label="Tema escuro" title="Tema escuro" aria-pressed="false">{{ icone('lua') }}</button>
+</div>
+{%- endmacro %}
+{% macro menu(itens, ativo) -%}
+{% for rota, destino, simbolo, rotulo in itens %}
+<a href="{{ destino }}" {% if ativo == rota %}aria-current="page"{% endif %}>{{ icone(simbolo) }}<span>{{ rotulo }}</span>
+</a>
+{% endfor %}
+{%- endmacro %}
+{% macro estado(valor) -%}
+{% set classe = {'Aberto':'aberto','Em atendimento':'atendimento','Aguardando':'aguardando','Resolvido':'resolvido','Encerrado':'encerrado'} %}
+<span class="estado {{ classe.get(valor, 'aberto') }}">{{ valor }}</span>
+{%- endmacro %}
+{% macro prioridade(valor) -%}
+<span class="prioridade {{ {'Alta':'alta','Extrema':'extrema','Baixa':'baixa'}.get(valor,'') }}">{{ icone('aviso' if valor in ('Alta','Extrema') else 'prioridade') }}{{ valor or 'Sem dados' }}</span>
+{%- endmacro %}
+{% macro vazio(simbolo, titulo, detalhe) -%}
+<div class="vazio"><span class="vazio-icone">{{ icone(simbolo) }}</span>
+    <h2>{{ titulo }}</h2>
+    <p>{{ detalhe }}</p>
+    {% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+{% macro erro_campo(chave, erros={}) -%}
+<p class="campo-erro" data-error-for="{{ chave }}" id="erro-{{ chave }}"{% if not erros.get(chave) %} hidden{% endif %}>{{ erros.get(chave, '') }}</p>
+{%- endmacro %}
+{% macro senha(id, label, nova=false) -%}
+<div class="campo"><label for="{{ id }}">{{ label }}</label><div class="senha-wrap">
+        <input name="{{ id }}" id="{{ id }}" type="password" required autocomplete="{{ 'new-password' if nova else 'current-password' }}" {% if nova %}minlength="12" maxlength="128"{% endif %} aria-describedby="erro-{{ id }}">
+        <button class="olho" type="button" data-senha="{{ id }}" aria-label="Mostrar {{ label|lower }}" aria-pressed="false" hidden>{{ icone('olho') }}{{ icone('oculto') }}</button>
+    </div>{{ erro_campo(id) }}</div>
+{%- endmacro %}

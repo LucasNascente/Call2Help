@@ -1,10 +1,58 @@
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
+{% from 'componentes.html' import icone, estado, prioridade as grau %}
+{% set demo=visual|default(false) %}
+{% set voltar=url_for('inicio',visual='lista',aba='compartilhados' if chamado.convidado else 'meus') if demo else url_for('meus_chamados') %}
+{% block titulo %}#{{ chamado.id }} · {{ chamado.titulo }}{% endblock %}{% block caminho %}Chamado #{{ chamado.id }}{% endblock %}
 {% block conteudo %}
-    <h1>Chamado #{{ chamado.id }}</h1>
-    <h2>{{ chamado.titulo }}</h2>
-    <p>{{ chamado.descricao }}</p>
-    <p>Status: {{ chamado.status }}</p>
-    <p>Prioridade sugerida: {{ prioridade or "Sem dados para calcular" }}</p>
-    <a href="{{ url_for('meus_chamados') }}">Voltar para Meus chamados</a>
+<a class="voltar" href="{{ voltar }}">{{ icone('esq') }}Chamados</a>
+<header class="cabecalho detalhe-cab">
+    <h1>{{ chamado.titulo }}</h1>
+    <div class="dados-abertura"><span>#{{ chamado.id }}</span>{% if demo %}<i>·</i><span>Aberto às 09h10</span>{% endif %}{{ estado(chamado.status) }}</div>
+</header>
+<div class="detalhe">
+    <section class="descricao"><h2>Descrição</h2><p class="texto-livre">{{ chamado.descricao }}</p>
+        {% if demo and chamado.id==1042 %}
+        <div class="anexos-salvos"><div class="anexo-salvo"><span class="arquivo-icone">{{ icone('arquivo') }}</span><span><strong>impressora.jpg</strong><small>JPG · 624 KB · Exemplo</small></span>{{ icone('anexo') }}</div></div>
+        {% endif %}
+    </section>
+    <aside class="detalhe-lado">
+        <section><h2>Detalhes</h2><dl class="metadados">
+            <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
+            {% if demo %}
+            <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
+            <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
+            <div><dt>Unidade</dt><dd>Asa Norte</dd></div>
+            <div><dt>Local</dt><dd>{{ chamado.local }}</dd></div>
+            {% else %}
+            <div><dt>Impacto</dt><dd>{{ {'pessoa':'Uma pessoa','equipe':'Uma equipe','unidade':'A unidade inteira'}.get(chamado.impacto,'Sem dados') }}</dd></div>
+            <div><dt>Atividade continua</dt><dd>{{ 'Sem dados' if chamado.atividade_continua is none else 'Sim' if chamado.atividade_continua else 'Não' }}</dd></div>
+            {% endif %}
+        </dl></section>
+        {% if demo %}
+        <section><h2>Participantes</h2><ul class="pessoas">
+            <li><span class="avatar mini">LR</span><strong>Lucas Rocha</strong><small>{{ 'Convidado' if chamado.convidado else 'Autor' }}</small></li>
+            <li><span class="avatar mini">MS</span><strong>Maria Santos</strong><small>{{ 'Autora' if chamado.convidado else 'Convidada' }}</small></li>
+        </ul>
+        {% if not chamado.convidado %}<button class="link exemplo-inativo" type="button" disabled>{{ icone('mais') }}Convidar participante</button>{% endif %}
+        </section>
+        {% if not chamado.convidado %}<button class="botao exemplo-inativo" type="button" disabled>Encerrar chamado</button>{% endif %}
+        {% endif %}
+    </aside>
+    {% if demo %}
+    <section class="conversa"><h2>Conversa e histórico</h2>
+        <ol class="linha-tempo">
+            <li class="evento"><span class="marco"></span><div>Chamado aberto por {{ 'Maria Santos' if chamado.convidado else 'Lucas Rocha' }}.<time>09h10</time></div></li>
+            {% if chamado.id==1042 %}
+            <li class="mensagem"><span class="avatar mini">AL</span><div class="balao"><div class="remetente"><strong>Ana Lima</strong><small>Técnica</small></div><time>09h25</time><p>A impressora está conectada à rede da unidade?</p></div></li>
+            <li class="mensagem"><span class="avatar mini">LR</span><div class="balao"><div class="remetente"><strong>Lucas Rocha</strong><small>Cliente</small></div><time>09h28</time><p>Sim, mas o indicador de rede está piscando.</p></div></li>
+            <li class="evento"><span class="marco"></span><div>Status alterado para Em atendimento.<time>09h30</time></div></li>
+            {% endif %}
+        </ol>
+        <div class="compositor"><div class="campo"><label for="mensagem">Mensagem</label>
+            <textarea id="mensagem" rows="3" placeholder="Escreva uma mensagem de exemplo…"></textarea></div>
+            <div class="compositor-acao"><button class="botao primario pequeno exemplo-inativo" disabled type="button">Enviar mensagem</button></div>
+        </div>
+    </section>
+    {% endif %}
+</div>
 {% endblock %}

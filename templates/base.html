@@ -1,25 +1,61 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-    <meta charset="utf-8">
-    <title>{{ nome_projeto }}</title>
-</head>
-<body>
-    <nav>
-    <a href="{{ url_for('inicio') }}">Início</a>
-    <a href="{{ url_for('abrir_chamado') }}">Abrir chamado</a>
-    <a href="{{ url_for('meus_chamados') }}">Meus chamados</a>
-    <a href="{{ url_for('fila_chamados') }}">Fila de chamados</a>
-    {% if session.get("admin_id") %}
-    <a href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
-    {% elif session.get("cliente_id") %}
-    <a href="{{ url_for('acesso.login') }}">Minha conta</a>
-    {% else %}
-    <a href="{{ url_for('acesso.login') }}">Entrar</a>
+{% from 'componentes.html' import marca, tema, menu, icone with context %}
+{% set visual = visual|default(false) %}
+{% set cliente = session.get('cliente_id') %}
+{% set admin = session.get('admin_id') %}
+{% set rota = request.endpoint %}
+{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta') or (not cliente and not admin and rota in ('inicio','acesso.login'))) %}
+{% if visual %}
+    {% set itens = [('lista',url_for('inicio',visual='lista'),'ticket','Chamados'),
+                    ('novo',url_for('inicio',visual='novo'),'novo','Novo chamado'),
+                    ('perfil',url_for('inicio',visual='perfil'),'perfil','Perfil')] %}
+    {% set ativo = 'lista' if tela in ('lista','detalhe','sucesso') else tela %}
+{% else %}
+    {% set itens = [('meus_chamados',url_for('meus_chamados'),'ticket','Chamados'),
+                    ('abrir_chamado',url_for('abrir_chamado'),'novo','Novo chamado'),
+                    ('acesso.login',url_for('acesso.login'),'perfil','Perfil' if cliente or admin else 'Entrar')] %}
+    {% if admin %}
+        {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações de acesso'),
+                        ('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
+                        ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% endif %}
-    </nav>
-    <main>
-        {% block conteudo %}{% endblock %}
-    </main>
-</body>
-</html>
+    {% set ativo = 'meus_chamados' if rota=='detalhes_chamado' else 'acesso.login' if rota=='inicio' else rota %}
+{% endif %}
+<!doctype html>
+<html lang="pt-BR" data-theme="claro">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#fcfcfa">
+    <title>{% block titulo %}Portal de atendimento{% endblock %} · Call2Help</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/simbolo.png') }}" type="image/png">
+    <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script defer src="{{ url_for('static', filename='js/portal.js') }}"></script>
+</head>
+<body class="{{ 'acesso' if publica else 'portal' }}">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+{% if publica %}
+    <header class="topo-publico">{{ marca() }}{{ tema() }}</header>
+{% else %}
+    <aside class="lateral">
+        {{ marca() }}
+        <nav aria-label="Navegação principal" class="menu">{{ menu(itens, ativo) }}</nav>
+        <div class="conta-lateral">
+            <span class="avatar">{{ 'LR' if visual else icone('perfil') }}</span>
+            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Cliente' if cliente else 'Visitante' }}</strong>
+            {% if visual %}<small>Cliente de exemplo</small>{% endif %}</div>
+        </div>
+    </aside>
+    <header class="topo">
+        <div class="mobile-marca">{{ marca() }}</div>
+        <div class="caminho"><span>{{ 'Administração' if admin and not visual else 'Atendimento' }}</span><i>/</i><strong>{% block caminho %}Portal{% endblock %}</strong></div>
+        <div class="acoes-topo">{{ tema() }}<a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else icone('perfil') }}</a></div>
+    </header>
+{% endif %}
+<main id="conteudo" tabindex="-1" class="{{ 'main-publico' if publica else 'main-portal' }}">
+{% if visual %}{% include 'previa/aviso.html' %}{% else %}
+    {% for mensagem in get_flashed_messages() %}<div class="aviso sucesso" role="status">{{ icone('ok') }}{{ mensagem }}</div>{% endfor %}
+{% endif %}
+{% block conteudo %}{% endblock %}
+</main>
+{% if not publica %}<nav class="menu-inferior" aria-label="Navegação no celular">{{ menu(itens, ativo) }}</nav>{% endif %}
+</body></html>

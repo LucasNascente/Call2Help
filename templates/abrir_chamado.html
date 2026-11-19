@@ -1,42 +1,57 @@
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
+{% from 'componentes.html' import icone, erro_campo %}
+{% set demo = visual|default(false) %}
+{% set situacao = estado_visual|default('') %}
+{% set voltar = url_for('inicio',visual='lista') if demo else url_for('meus_chamados') %}
+{% block titulo %}Novo chamado{% endblock %}{% block caminho %}Novo chamado{% endblock %}
 {% block conteudo %}
-    <h1>Abrir chamado</h1>
-
-    {% if erro %}
-        <p role="alert">{{ erro }}</p>
-    {% endif %}
-
-    <form method="post" action="{{ url_for('abrir_chamado') }}">
-        <p>
-            <label for="titulo">Título</label><br>
-            <input id="titulo" name="titulo" value="{{ titulo }}" required>
-        </p>
-
-        <p>
-            <label for="descricao">Descrição</label><br>
-            <textarea id="descricao" name="descricao" rows="5" required>{{ descricao }}</textarea>
-        </p>
-
-        <p>
-            <label for="impacto">Quem foi afetado?</label><br>
-            <select id="impacto" name="impacto" required>
-                <option value="">Selecione</option>
-                <option value="pessoa">Uma pessoa</option>
-                <option value="equipe">Uma equipe</option>
-                <option value="unidade">A unidade inteira</option>
-            </select>
-        </p>
-
-        <p>
-            <label for="atividade_continua">A atividade consegue continuar?</label><br>
-            <select id="atividade_continua" name="atividade_continua" required>
-                <option value="">Selecione</option>
-                <option value="sim">Sim</option>
-                <option value="nao">Não</option>
-            </select>
-        </p>
-
-        <button type="submit">Enviar chamado</button>
-    </form>
-{% endblock %}
+<div class="form-pagina">
+    <a class="voltar so-mobile" href="{{ voltar }}">{{ icone('esq') }}Chamados</a>
+    <header class="cabecalho"><h1>Novo chamado</h1><p>Conte o que aconteceu para encontrarmos a solução.</p></header>
+    {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
+    {% if demo %}<div class="formulario-previa">{% else %}<form method="post" action="{{ url_for('abrir_chamado') }}" data-validar data-form-chamado>{% endif %}
+        <section class="grupo">
+            <h2><span>Sobre o problema</span></h2>
+            <div class="campo"><label for="titulo">Assunto <em>*</em></label>
+                <input id="titulo" name="titulo" required value="{{ ('Impressora sem conexão' if situacao!='invalido' else '') if demo else titulo|default('') }}" placeholder="Resuma o problema" {% if situacao=='invalido' %}aria-invalid="true"{% endif %} aria-describedby="erro-titulo">
+                {{ erro_campo('titulo',{'titulo':'Informe o assunto do chamado.'} if situacao=='invalido' else {}) }}
+            </div>
+            {% if demo %}
+            <div class="dupla">
+                <div class="campo"><label for="categoria">Categoria <em>*</em></label><select id="categoria"><option>Suporte de TI</option><option>Manutenção de equipamentos</option><option>Serviços de campo</option></select></div>
+                <div class="campo"><label for="local">Local do atendimento <em>*</em></label><input id="local" value="Sala 204"></div>
+            </div>
+            {% endif %}
+            <div class="campo"><label for="descricao">Descrição <em>*</em></label>
+                <textarea id="descricao" name="descricao" rows="4" required aria-describedby="erro-descricao" placeholder="Descreva o que aconteceu.">{{ 'A impressora está ligada, mas não aparece disponível nos computadores da sala.' if demo else descricao|default('') }}</textarea>{{ erro_campo('descricao') }}
+            </div>
+        </section>
+        <section class="grupo">
+            <h2><span>Impacto no trabalho</span></h2>
+            <div class="dupla">
+                <div class="campo"><label for="impacto">Quem foi afetado? <em>*</em></label>
+                    <select id="impacto" name="impacto" required aria-describedby="erro-impacto"><option value="">Selecione o alcance</option>{% for k,v in [('pessoa','Uma pessoa'),('equipe','Uma equipe'),('unidade','A unidade inteira')] %}<option value="{{ k }}"{% if (demo and k=='equipe') or request.form.get('impacto')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('impacto') }}
+                </div>
+                <div class="campo"><label for="atividade_continua">A atividade consegue continuar? <em>*</em></label>
+                    <select id="atividade_continua" name="atividade_continua" required aria-describedby="erro-atividade_continua"><option value="">Selecione uma opção</option>{% for k,v in [('sim','Sim, consegue continuar'),('nao','Não, a atividade parou')] %}<option value="{{ k }}"{% if (demo and k=='nao') or request.form.get('atividade_continua')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('atividade_continua') }}
+                </div>
+            </div>
+            <p class="nota-prioridade">{{ icone('info') }}<span>{% if demo %}<strong>Exemplo de prioridade sugerida: alta.</strong>{% else %}A prioridade sugerida aparecerá nos detalhes após o envio.{% endif %}</span></p>
+        </section>
+        {% if demo %}
+        <section class="grupo"><h2><span>Anexos</span></h2>
+            <div class="zona-arquivos" data-exemplo-arquivos>
+                <label class="seletor-arquivo" for="arquivos">{{ icone('anexo') }}<span class="texto-desk">Arraste arquivos ou <strong>selecione do dispositivo</strong></span><span class="texto-mob">Adicionar foto ou arquivo</span></label>
+                <input id="arquivos" type="file" multiple aria-describedby="ajuda-anexo">
+            </div><p class="ajuda" id="ajuda-anexo">Nesta prévia, os arquivos ficam apenas nesta página.</p><ul class="selecionados" data-selecionados aria-live="polite"></ul>
+        </section>
+        {% if situacao=='conexao' %}<div class="aviso erro" role="status">{{ icone('aviso') }}<div><strong>Não foi possível enviar</strong><p>Verifique sua conexão e tente novamente.</p><a href="{{ url_for('inicio',visual='novo') }}">Tentar novamente</a></div></div>{% endif %}
+        {% endif %}
+        <footer class="form-acoes"><small><em>*</em> Campos obrigatórios</small><div class="horizontal">
+            <a class="botao" href="{{ voltar }}">Cancelar</a>
+            {% if demo and situacao=='enviando' %}<button class="botao primario" type="button" disabled><span class="spinner"></span>Enviando…</button>
+            {% elif demo %}<a class="botao primario" href="{{ url_for('inicio',visual='sucesso') }}">Ver confirmação de exemplo</a>
+            {% else %}<button class="botao primario" type="submit">Enviar chamado</button>{% endif %}
+        </div></footer>
+    {% if demo %}</div>{% else %}</form>{% endif %}
+</div>{% endblock %}

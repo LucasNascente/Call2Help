@@ -1,6 +1,25 @@
-{% extends "base.html" %}
-
-{% block conteudo %}
-    <h1>{{ nome_projeto }}</h1>
-    <p>Portal de chamados de TI.</p>
-{% endblock %}
+{# A prévia usa exemplos locais e apenas navegação GET. As rotas reais continuam no Flask. #}
+{% set tela = request.args.get('visual', '') %}
+{% if tela in ('lista','novo','detalhe','sucesso','perfil') %}
+    {% set visual = true %}
+    {% set estado_visual = request.args.get('estado','') %}
+    {% from 'previa/exemplos.html' import exemplos %}
+    {% if tela == 'lista' %}
+        {% set compartilhados = request.args.get('aba') == 'compartilhados' %}
+        {% set chamados = [] if estado_visual=='vazio' else exemplos|selectattr('convidado','equalto',compartilhados)|list %}
+        {% include 'meus_chamados.html' %}
+    {% elif tela == 'novo' %}
+        {% include 'abrir_chamado.html' %}
+    {% elif tela == 'perfil' %}
+        {% include 'perfil.html' %}
+    {% else %}
+        {% set numero = request.args.get('id',1042)|int(default=1042) %}
+        {% set chamado = (exemplos|selectattr('id','equalto',numero)|first)|default(exemplos[0]) %}
+        {% set prioridade = chamado.prioridade %}
+        {% if tela=='sucesso' %}{% include 'confirmacao.html' %}{% else %}{% include 'detalhes_chamado.html' %}{% endif %}
+    {% endif %}
+{% elif session.get('cliente_id') or session.get('admin_id') %}
+    {% include 'perfil.html' %}
+{% else %}
+    {% include 'login.html' %}
+{% endif %}

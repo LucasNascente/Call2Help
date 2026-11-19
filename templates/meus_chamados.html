@@ -1,19 +1,64 @@
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
+{% from 'componentes.html' import icone, estado, prioridade as grau, vazio %}
+{% set demo = visual|default(false) %}
+{% set operacional = fila|default(false) %}
+{% set avancada = demo or operacional %}
+{% set titulo_lista = 'Fila de chamados' if operacional else 'Chamados' %}
+{% set novo = url_for('inicio', visual='novo') if demo else url_for('abrir_chamado') %}
+{% block titulo %}{{ titulo_lista }}{% endblock %}{% block caminho %}{{ titulo_lista }}{% endblock %}
 {% block conteudo %}
-    <h1>Meus chamados</h1>
-
-    {% if chamados %}
-        <ul>
-            {% for chamado in chamados %}
-                <li>
-                    <a href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">
-                        #{{ chamado.id }} — {{ chamado.titulo }}
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>Nenhum chamado cadastrado.</p>
+<header class="cabecalho com-acao">
+    <div><h1>{{ titulo_lista }}</h1><p>{{ 'Acompanhe os chamados por prioridade e tempo de espera.' if operacional else 'Acompanhe seus atendimentos.' if demo else 'Consulte os chamados cadastrados.' }}</p></div>
+    {% if not operacional %}<a class="botao primario acao-desktop" href="{{ novo }}">{{ icone('mais') }}Novo chamado</a>{% endif %}
+</header>
+{% if demo %}
+<nav class="abas" aria-label="Listas de exemplo">
+    <a href="{{ url_for('inicio',visual='lista') }}"{% if not compartilhados %} aria-current="page"{% endif %}>Meus chamados</a>
+    <a href="{{ url_for('inicio',visual='lista',aba='compartilhados') }}"{% if compartilhados %} aria-current="page"{% endif %}>Compartilhados comigo</a>
+</nav>
+<div class="resumo resumo-lista">
+    {% for stat, singular, plural in [('Aberto','aberto','abertos'),('Em atendimento','em atendimento','em atendimento'),('Resolvido','resolvido','resolvidos'),('Aguardando','aguardando','aguardando')] %}
+    {% if not loop.first %}<i>·</i>{% endif %}
+    {% set n = chamados|selectattr('status','equalto',stat)|list|length %}
+    <span><b>{{ n }}</b> {{ singular if n==1 else plural }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+{% if chamados or estado_visual|default('')=='carregando' %}
+<div class="filtros" data-filtros-locais hidden>
+    <div class="busca">{{ icone('busca') }}<label for="q" class="so-leitor">Buscar por assunto ou número</label><input type="search" id="q" placeholder="Buscar por assunto ou número"></div>
+    {% if avancada %}
+    <button class="botao filtro-mobile" type="button" data-alternar-filtros aria-expanded="false" aria-label="Mostrar filtros" aria-controls="opcoes-filtro">{{ icone('filtros') }}</button>
+    <div class="opcoes-filtro" id="opcoes-filtro">
+        {% if demo %}<label><span class="so-leitor">Status</span><select data-status><option value="">Todos os status</option>{% for s in ('Aberto','Em atendimento','Aguardando','Resolvido') %}<option>{{ s }}</option>{% endfor %}</select></label>{% endif %}
+        <label><span class="so-leitor">Prioridade</span><select data-prioridade><option value="">Prioridades</option>{% for p in ('Baixa','Alta','Extrema','Sem dados') %}<option>{{ p }}</option>{% endfor %}</select></label>
+    </div>
     {% endif %}
+</div>
+{% endif %}
+{% if estado_visual|default('')=='carregando' %}
+<div class="skeleton" role="status"><p>Carregando chamados…</p>{% for i in range(4) %}<div><b></b><i></i><i></i></div>{% endfor %}</div>
+{% elif chamados %}
+<div class="tabela-chamados"><table><thead><tr><th scope="col">Chamado</th>
+    {% if avancada %}<th scope="col">Status</th><th scope="col">Prioridade</th><th scope="col">{{ 'Espera' if operacional else 'Responsável' }}</th>{% else %}<th scope="col">Número</th>{% endif %}
+</tr></thead><tbody>
+{% for c in chamados %}
+<tr data-linha data-numero="{{ c.id }}" data-assunto="{{ c.titulo }}"{% if avancada %} data-status="{{ c.status }}" data-prioridade="{{ c.prioridade or 'Sem dados' }}"{% endif %}>
+    <td class="assunto"><a href="{{ url_for('inicio',visual='detalhe',id=c.id) if demo else url_for('detalhes_chamado',chamado_id=c.id) }}">{% if avancada %}<span class="numero">#{{ c.id }}</span> {% endif %}{{ c.titulo }}</a>{% if demo %}<small>Atualizado {{ c.tempo }}</small>{% endif %}</td>
+    {% if avancada %}
+    <td class="col-status">{{ estado(c.status) }}{% if demo %}<small class="hora-mobile">Atualizado {{ c.tempo }}</small>{% endif %}</td>
+    <td class="col-prioridade">{{ grau(c.prioridade) }}</td>
+    <td class="col-resp">
+        {% if operacional %}{% set m=c.espera_minutos %}{{ 'Menos de 1 min' if m<1 else (m|string + ' min') if m<60 else ((m//60)|string + ' h ' + (m%60)|string + ' min') if m<1440 else ((m//1440)|string + ' d ' + ((m%1440)//60)|string + ' h') }}
+        {% elif c.responsavel %}<span class="pessoa"><span class="avatar mini">{{ c.iniciais }}</span>{{ c.responsavel }}</span>{% else %}<span class="sem-dado">Não atribuído</span>{% endif %}
+    </td>
+    {% else %}<td class="col-resp">#{{ c.id }}</td>{% endif %}
+</tr>
+{% endfor %}
+</tbody></table></div>
+<p class="paginacao" data-total aria-live="polite">{{ chamados|length }} {{ 'chamado' if chamados|length==1 else 'chamados' }}</p>
+<div data-busca-vazia hidden>{% call vazio('busca','Nenhum resultado encontrado','Tente outro assunto, número ou combinação de filtros.') %}<button type="button" class="botao" data-limpar>Limpar filtros</button>{% endcall %}</div>
+{% elif demo and compartilhados %}{{ vazio('participantes','Nenhum chamado compartilhado','Os chamados para os quais você for convidado aparecerão aqui.') }}
+{% elif operacional %}{{ vazio('fila','Fila em dia','Nenhum chamado aberto na fila.') }}
+{% else %}{% call vazio('ticket','Nenhum chamado por aqui','Quando um chamado for aberto, ele aparecerá nesta lista.') %}<a class="botao primario" href="{{ novo }}">{{ icone('mais') }}Novo chamado</a>{% endcall %}{% endif %}
 {% endblock %}
