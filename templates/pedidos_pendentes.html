@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1>Solicitações de acesso pendentes</h1>
+
+{% if pedidos %}
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Nome</th>
+                <th scope="col">E-mail</th>
+                <th scope="col">Unidade</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pedido in pedidos %}
+                <tr>
+                    <td>{{ pedido.nome }}</td>
+                    <td>{{ pedido.email }}</td>
+                    <td>{{ pedido.unidade }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>Nenhuma solicitação pendente.</p>
+{% endif %}
+
+<form method="post" action="{{ url_for('acesso.sair') }}">
+    <input type="hidden" name="token_sair" value="{{ session['token_sair'] }}">
+    <button type="submit">Sair</button>
+</form>
+{% endblock %}

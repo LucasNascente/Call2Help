@@ -10,7 +10,11 @@
     <a href="{{ url_for('abrir_chamado') }}">Abrir chamado</a>
     <a href="{{ url_for('meus_chamados') }}">Meus chamados</a>
     <a href="{{ url_for('fila_chamados') }}">Fila de chamados</a>
+    {% if session.get("admin_id") %}
+    <a href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
+    {% else %}
     <a href="{{ url_for('acesso.login') }}">Entrar</a>
+    {% endif %}
     </nav>
     <main>
         {% block conteudo %}{% endblock %}

@@ -1,6 +1,7 @@
+from secrets import token_urlsafe
 import re
 import psycopg
-from flask import Blueprint, redirect, render_template, request, session, url_for
+from flask import Blueprint, redirect, render_template, request, session, url_for, abort
 from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
@@ -32,12 +33,54 @@ def login():
         if usuario and check_password_hash(usuario["senha_hash"], senha):
             session.clear()
             session["admin_id"] = usuario["id"]
-            return redirect(url_for("acesso.login"), code=303)
+            return redirect(url_for("acesso.pedidos_pendentes"), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
         erro = "E-mail ou senha inválidos."
 
     return render_template("login.html", nome_projeto="Call2Help", erro=erro)
+
+# Exibe os pedidos pendentes para o administrador autenticado.
+@acesso.get("/admin/solicitacoes")
+def pedidos_pendentes():
+    if "admin_id" not in session:
+        return redirect(url_for("acesso.login"))
+
+    # Cria um token para confirmar que a saída veio do formulário desta sessão.
+    if "token_sair" not in session:
+        session["token_sair"] = token_urlsafe(32)
+
+    # Mostra os pedidos mais antigos primeiro, com o nome da unidade.
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        pedidos = conexao.execute(
+            """
+            SELECT s.nome, s.email, u.nome AS unidade
+            FROM solicitacoes_acesso AS s
+            JOIN unidades AS u ON u.id = s.unidade_id
+            WHERE s.status = 'Pendente'
+            ORDER BY s.criado_em, s.id
+            """
+        ).fetchall()
+
+    return render_template(
+        "pedidos_pendentes.html",
+        nome_projeto="Call2Help",
+        pedidos=pedidos,
+    )
+
+
+# Encerra a sessão quando o administrador envia o formulário Sair.
+@acesso.post("/sair")
+def sair():
+    if "admin_id" not in session:
+        return redirect(url_for("acesso.login"), code=303)
+
+    token = session.get("token_sair")
+    if not token or request.form.get("token_sair") != token:
+        abort(403)
+
+    session.clear()
+    return redirect(url_for("acesso.login"), code=303)
 
 # Exibe o formulário e registra novos pedidos de acesso como pendentes.
 @acesso.route("/solicitar-acesso", methods=["GET", "POST"])
