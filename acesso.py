@@ -25,22 +25,32 @@ def login():
                 """
                 SELECT id, senha_hash, perfil
                 FROM usuarios
-                WHERE email = %s AND perfil IN ('administrador', 'cliente')
+                WHERE email = %s AND perfil IN ('administrador', 'cliente', 'gestor', 'tecnico')
                 """,
                 (email,),
             ).fetchone()
 
         # Inicia uma nova sessão depois de conferir a senha.
+                # Abre uma sessão nova e guarda a chave do perfil autenticado.
         if usuario and check_password_hash(usuario["senha_hash"], senha):
             session.clear()
-
-            if usuario["perfil"] == "administrador":
-                session["admin_id"] = usuario["id"]
-                return redirect(url_for("acesso.pedidos_pendentes"), code=303)
-
-            session["cliente_id"] = usuario["id"]
             session["token_sair"] = token_urlsafe(32)
-            return redirect(url_for("acesso.login"), code=303)
+
+            chave_por_perfil = {
+                "administrador": "admin_id",
+                "cliente": "cliente_id",
+                "gestor": "gestor_id",
+                "tecnico": "tecnico_id",
+            }
+            perfil = usuario["perfil"]
+            session[chave_por_perfil[perfil]] = usuario["id"]
+
+            destino = (
+                "acesso.pedidos_pendentes"
+                if perfil == "administrador"
+                else "acesso.login"
+            )
+            return redirect(url_for(destino), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
         erro = "E-mail ou senha inválidos."
@@ -120,7 +130,10 @@ def decidir_solicitacao(pedido_id):
 # Encerra a sessão quando o administrador envia o formulário Sair.
 @acesso.post("/sair")
 def sair():
-    if "admin_id" not in session and "cliente_id" not in session:
+    if not any(
+        chave in session
+        for chave in ("admin_id", "cliente_id", "gestor_id", "tecnico_id")
+    ):
         return redirect(url_for("acesso.login"), code=303)
 
     token = session.get("token_sair")

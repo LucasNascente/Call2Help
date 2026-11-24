@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% set logado = session.get('admin_id') or session.get('cliente_id') or session.get('gestor_id') or session.get('tecnico_id') %}
 {% from "componentes.html" import icone, senha, erro_campo %}
-{% block titulo %}{{ 'Meu perfil' if session.get('admin_id') or session.get('cliente_id') else 'Entrar' }}{% endblock %}
+{% block titulo %}{{ 'Meu perfil' if logado else 'Entrar' }}{% endblock %}
 {% block caminho %}Perfil{% endblock %}
 {% block conteudo %}
-{% if session.get('cliente_id') or session.get('admin_id') %}{% include 'conta.html' %}{% else %}
+{% if logado %}{% include 'conta.html' %}{% else %}
 <div class="entrada">
     <section class="painel-marca" aria-label="Portal de atendimento">
         <div class="bilhete">
