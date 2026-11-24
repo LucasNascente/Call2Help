@@ -178,6 +178,18 @@ def solicitar_acesso():
 # Cria uma conta de administrador pelo terminal do Flask.
 @acesso.cli.command("criar-admin")
 def criar_admin():
+    cadastrar_conta_interna("administrador")
+
+
+# Cria uma conta de gestor ou técnico pelo terminal do Flask.
+@acesso.cli.command("criar-equipe")
+@click.argument("perfil", type=click.Choice(["gestor", "tecnico"]))
+def criar_equipe(perfil):
+    cadastrar_conta_interna(perfil)
+
+
+# Valida os dados e salva o hash da senha para os dois comandos.
+def cadastrar_conta_interna(perfil):
     nome = click.prompt("Nome").strip()
     email = click.prompt("E-mail").strip().lower()
 
@@ -197,22 +209,21 @@ def criar_admin():
         raise click.ClickException("A senha precisa ter pelo menos 12 caracteres.")
 
     senha_hash = generate_password_hash(senha)
-
     with psycopg.connect() as conexao:
         usuario = conexao.execute(
             """
             INSERT INTO usuarios (nome, email, senha_hash, perfil)
-            VALUES (%s, %s, %s, 'administrador')
+            VALUES (%s, %s, %s, %s)
             ON CONFLICT (email) DO NOTHING
             RETURNING id
             """,
-            (nome, email, senha_hash),
+            (nome, email, senha_hash, perfil),
         ).fetchone()
 
     if usuario is None:
         raise click.ClickException("Já existe uma conta com esse e-mail.")
 
-    click.echo(f"Administrador criado com ID {usuario[0]}.")
+    click.echo(f"Conta de {perfil} criada com ID {usuario[0]}.")
 
 # Assina convites de ativação com a chave do Flask.
 def assinador_convite():
