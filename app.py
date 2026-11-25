@@ -23,6 +23,7 @@ PERFIS_POR_ROTA = {
     "fila_chamados": {"gestor"},
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
+    "resolver_chamado": {"tecnico"},
 }
 CHAVE_SESSAO = {
     "cliente": "cliente_id",
@@ -175,7 +176,7 @@ def detalhes_chamado(chamado_id):
         chamado = conexao.execute(
             """
             SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
-                   c.atividade_continua, c.tecnico_id, u.nome AS responsavel
+                   c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
             WHERE c.id = %s
@@ -187,6 +188,25 @@ def detalhes_chamado(chamado_id):
         ).fetchone()
         if chamado is None:
             abort(404)
+
+        relatorio = None
+        if perfil != "cliente" or chamado["autor_id"] == g.usuario["id"]:
+            relatorio = conexao.execute(
+                """
+                SELECT diagnostico, servico_realizado, resultado_teste
+                FROM relatorios_chamado
+                WHERE chamado_id = %s
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (chamado_id,),
+            ).fetchone()
+
+        token_resolucao = None
+        if perfil == "tecnico" and chamado["status"] == "Em atendimento":
+            if "token_resolucao" not in session:
+                session["token_resolucao"] = token_urlsafe(32)
+            token_resolucao = session["token_resolucao"]
 
         tecnicos = []
         token_atribuicao = None
@@ -220,10 +240,56 @@ def detalhes_chamado(chamado_id):
         prioridade=sugerir_prioridade(chamado["impacto"], chamado["atividade_continua"]),
         tecnicos=tecnicos,
         token_atribuicao=token_atribuicao,
+        relatorio=relatorio,
+        token_resolucao=token_resolucao,
         rota_voltar=rota_voltar,
         rotulo_voltar=rotulo_voltar,
     )
 
+# Registra o relatório e muda o status juntos, apenas para o técnico responsável.
+@app.post("/chamados/<int:chamado_id>/resolver")
+def resolver_chamado(chamado_id):
+    token = session.get("token_resolucao")
+    enviado = request.form.get("token_resolucao", "")
+    if not token or not compare_digest(token.encode(), enviado.encode()):
+        abort(403)
+
+    diagnostico = request.form.get("diagnostico", "").strip()
+    servico = request.form.get("servico_realizado", "").strip()
+    resultado = request.form.get("resultado_teste", "").strip()
+
+    if any(not 1 <= len(texto) <= 4000 for texto in (diagnostico, servico, resultado)):
+        abort(400, description="Preencha os três campos com até 4.000 caracteres cada.")
+    if request.form.get("teste_aprovado") != "sim":
+        abort(400, description="Confirme que o teste foi aprovado.")
+
+    tecnico_id = g.usuario["id"]
+    with psycopg.connect() as conexao:
+        # A condição evita resolver duas vezes ou após uma redistribuição.
+        chamado = conexao.execute(
+            """
+            UPDATE chamados
+            SET status = 'Resolvido'
+            WHERE id = %s AND tecnico_id = %s AND status = 'Em atendimento'
+            RETURNING id
+            """,
+            (chamado_id, tecnico_id),
+        ).fetchone()
+        if chamado is None:
+            abort(409, description="O chamado não está disponível para resolução.")
+
+        conexao.execute(
+            """
+            INSERT INTO relatorios_chamado (
+                chamado_id, tecnico_id, diagnostico, servico_realizado, resultado_teste
+            )
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (chamado_id, tecnico_id, diagnostico, servico, resultado),
+        )
+
+    flash("Chamado resolvido. O relatório está disponível no portal.")
+    return redirect(url_for("detalhes_chamado", chamado_id=chamado_id), code=303)
 
 # Grava a atribuição e o histórico juntos, inclusive em caso de redistribuição.
 @app.post("/chamados/<int:chamado_id>/atribuir")

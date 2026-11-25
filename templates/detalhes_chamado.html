@@ -19,6 +19,41 @@
         <section><h2>Detalhes</h2><dl class="metadados">
             <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
             <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
+                {% if not demo and (relatorio or token_resolucao) %}
+    <section class="conversa">
+        {% if relatorio %}
+            <h2>Relatório de atendimento</h2>
+            <h3>Diagnóstico</h3>
+            <p class="texto-livre">{{ relatorio.diagnostico }}</p>
+            <h3>Serviço realizado</h3>
+            <p class="texto-livre">{{ relatorio.servico_realizado }}</p>
+            <h3>Resultado do teste</h3>
+            <p class="texto-livre">{{ relatorio.resultado_teste }}</p>
+        {% endif %}
+        {% if token_resolucao %}
+            <h2>Registrar resolução</h2>
+            <form class="pilha" method="post"
+                  action="{{ url_for('resolver_chamado', chamado_id=chamado.id) }}">
+                <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
+                {% for nome, rotulo in [
+                    ('diagnostico', 'Diagnóstico'),
+                    ('servico_realizado', 'Serviço realizado'),
+                    ('resultado_teste', 'Resultado do teste')
+                ] %}
+                    <div class="campo">
+                        <label for="{{ nome }}">{{ rotulo }}</label>
+                        <textarea id="{{ nome }}" name="{{ nome }}" rows="3" maxlength="4000" required></textarea>
+                    </div>
+                {% endfor %}
+                <label>
+                    <input type="checkbox" name="teste_aprovado" value="sim" required>
+                    Confirmo que o teste foi aprovado
+                </label>
+                <button class="botao primario" type="submit">Resolver chamado</button>
+            </form>
+        {% endif %}
+    </section>
+    {% endif %}
             {% if demo %}
             <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
             <div><dt>Unidade</dt><dd>Asa Norte</dd></div>
