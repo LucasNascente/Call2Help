@@ -18,7 +18,7 @@
         {% set prioridade = chamado.prioridade %}
         {% if tela=='sucesso' %}{% include 'confirmacao.html' %}{% else %}{% include 'detalhes_chamado.html' %}{% endif %}
     {% endif %}
-{% elif session.get('cliente_id') or session.get('admin_id') %}
+{% elif session.get('cliente_id') or session.get('admin_id') or session.get('gestor_id') or session.get('tecnico_id') %}
     {% include 'perfil.html' %}
 {% else %}
     {% include 'login.html' %}

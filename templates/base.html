@@ -2,8 +2,10 @@
 {% set visual = visual|default(false) %}
 {% set cliente = session.get('cliente_id') %}
 {% set admin = session.get('admin_id') %}
+{% set gestor = session.get('gestor_id') %}
+{% set tecnico = session.get('tecnico_id') %}
 {% set rota = request.endpoint %}
-{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta') or (not cliente and not admin and rota in ('inicio','acesso.login'))) %}
+{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta') or (not (cliente or admin or gestor or tecnico) and rota in ('inicio','acesso.login'))) %}
 {% if visual %}
     {% set itens = [('lista',url_for('inicio',visual='lista'),'ticket','Chamados'),
                     ('novo',url_for('inicio',visual='novo'),'novo','Novo chamado'),
@@ -15,10 +17,19 @@
                     ('acesso.login',url_for('acesso.login'),'perfil','Perfil' if cliente or admin else 'Entrar')] %}
     {% if admin %}
         {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações de acesso'),
-                        ('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
+                        ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
+    {% elif gestor %}
+        {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
+                        ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
+    {% elif tecnico %}
+        {% set itens = [('meus_atendimentos',url_for('meus_atendimentos'),'ticket','Meus atendimentos'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% endif %}
-    {% set ativo = 'meus_chamados' if rota=='detalhes_chamado' else 'acesso.login' if rota=='inicio' else rota %}
+    {% if rota == 'detalhes_chamado' %}
+        {% set ativo = itens[0][0] %}
+    {% else %}
+        {% set ativo = 'acesso.login' if rota == 'inicio' else rota %}
+    {% endif %}
 {% endif %}
 <!doctype html>
 <html lang="pt-BR" data-theme="claro">
@@ -41,7 +52,7 @@
         <nav aria-label="Navegação principal" class="menu">{{ menu(itens, ativo) }}</nav>
         <div class="conta-lateral">
             <span class="avatar">{{ 'LR' if visual else icone('perfil') }}</span>
-            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Cliente' if cliente else 'Visitante' }}</strong>
+            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Visitante' }}</strong>
             {% if visual %}<small>Cliente de exemplo</small>{% endif %}</div>
         </div>
     </aside>

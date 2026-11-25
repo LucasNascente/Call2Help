@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
 {% from 'componentes.html' import icone, estado, prioridade as grau %}
 {% set demo=visual|default(false) %}
-{% set voltar=url_for('inicio',visual='lista',aba='compartilhados' if chamado.convidado else 'meus') if demo else url_for('meus_chamados') %}
+{% set voltar=url_for('inicio',visual='lista',aba='compartilhados' if chamado.convidado else 'meus') if demo else url_for(rota_voltar) %}
 {% block titulo %}#{{ chamado.id }} · {{ chamado.titulo }}{% endblock %}{% block caminho %}Chamado #{{ chamado.id }}{% endblock %}
 {% block conteudo %}
-<a class="voltar" href="{{ voltar }}">{{ icone('esq') }}Chamados</a>
+<a class="voltar" href="{{ voltar }}">{{ icone('esq') }}{{ rotulo_voltar|default('Chamados') }}</a>
 <header class="cabecalho detalhe-cab">
     <h1>{{ chamado.titulo }}</h1>
     <div class="dados-abertura"><span>#{{ chamado.id }}</span>{% if demo %}<i>·</i><span>Aberto às 09h10</span>{% endif %}{{ estado(chamado.status) }}</div>
@@ -18,8 +18,8 @@
     <aside class="detalhe-lado">
         <section><h2>Detalhes</h2><dl class="metadados">
             <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
-            {% if demo %}
             <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
+            {% if demo %}
             <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
             <div><dt>Unidade</dt><dd>Asa Norte</dd></div>
             <div><dt>Local</dt><dd>{{ chamado.local }}</dd></div>
@@ -28,6 +28,26 @@
             <div><dt>Atividade continua</dt><dd>{{ 'Sem dados' if chamado.atividade_continua is none else 'Sim' if chamado.atividade_continua else 'Não' }}</dd></div>
             {% endif %}
         </dl></section>
+        {% if tecnicos|default([]) %}
+        <section>
+            <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
+            <form class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}">
+                <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
+                <div class="campo">
+                    <label for="tecnico_id">Técnico responsável</label>
+                    <select id="tecnico_id" name="tecnico_id" required>
+                        <option value="">Selecione um técnico</option>
+                        {% for tecnico in tecnicos %}
+                        <option value="{{ tecnico.id }}"{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
+                            {{ tecnico.nome }} ({{ tecnico.ativos }} em atendimento)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="botao primario" type="submit">{{ 'Redistribuir' if chamado.tecnico_id else 'Atribuir' }}</button>
+            </form>
+        </section>
+        {% endif %}
         {% if demo %}
         <section><h2>Participantes</h2><ul class="pessoas">
             <li><span class="avatar mini">LR</span><strong>Lucas Rocha</strong><small>{{ 'Convidado' if chamado.convidado else 'Autor' }}</small></li>
