@@ -1,9 +1,13 @@
 import os
 from secrets import compare_digest, token_urlsafe
-
+from io import BytesIO
+from xml.sax.saxutils import escape
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for, send_file
 from psycopg.rows import dict_row
 
 from acesso import acesso
@@ -24,6 +28,8 @@ PERFIS_POR_ROTA = {
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
     "resolver_chamado": {"tecnico"},
+    "baixar_relatorio": {"cliente", "gestor", "tecnico"},
+    "responder_relatorio": {"cliente"},
 }
 CHAVE_SESSAO = {
     "cliente": "cliente_id",
@@ -193,7 +199,8 @@ def detalhes_chamado(chamado_id):
         if perfil != "cliente" or chamado["autor_id"] == g.usuario["id"]:
             relatorio = conexao.execute(
                 """
-                SELECT diagnostico, servico_realizado, resultado_teste
+                SELECT id, diagnostico, servico_realizado, conclusao_atendimento,
+                        resposta_cliente, motivo_reabertura
                 FROM relatorios_chamado
                 WHERE chamado_id = %s
                 ORDER BY id DESC
@@ -201,6 +208,17 @@ def detalhes_chamado(chamado_id):
                 """,
                 (chamado_id,),
             ).fetchone()
+
+        token_resposta = None
+        if (
+            perfil == "cliente"
+            and relatorio
+            and chamado["status"] == "Resolvido"
+            and relatorio["resposta_cliente"] is None
+        ):
+            if "token_resposta" not in session:
+                session["token_resposta"] = token_urlsafe(32)
+            token_resposta = session["token_resposta"]
 
         token_resolucao = None
         if perfil == "tecnico" and chamado["status"] == "Em atendimento":
@@ -241,10 +259,117 @@ def detalhes_chamado(chamado_id):
         tecnicos=tecnicos,
         token_atribuicao=token_atribuicao,
         relatorio=relatorio,
+        token_resposta=token_resposta,
         token_resolucao=token_resolucao,
         rota_voltar=rota_voltar,
         rotulo_voltar=rotulo_voltar,
     )
+
+# Entrega o PDF às mesmas pessoas que podem ler o relatório no portal.
+@app.get("/chamados/<int:chamado_id>/relatorios/<int:relatorio_id>/pdf")
+def baixar_relatorio(chamado_id, relatorio_id):
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        relatorio = conexao.execute(
+            """
+            SELECT c.titulo, r.diagnostico, r.servico_realizado, r.conclusao_atendimento,
+                   u.nome AS tecnico
+            FROM relatorios_chamado AS r
+            JOIN chamados AS c ON c.id = r.chamado_id
+            JOIN usuarios AS u ON u.id = r.tecnico_id
+            WHERE c.id = %(chamado)s AND r.id = %(relatorio)s
+              AND (%(perfil)s = 'gestor'
+                   OR (%(perfil)s = 'cliente' AND c.autor_id = %(usuario)s
+                       AND c.unidade_id = %(unidade)s)
+                   OR (%(perfil)s = 'tecnico' AND c.tecnico_id = %(usuario)s))
+            """,
+            {
+                "chamado": chamado_id,
+                "relatorio": relatorio_id,
+                "perfil": g.usuario["perfil"],
+                "usuario": g.usuario["id"],
+                "unidade": g.usuario["unidade_id"],
+            },
+        ).fetchone()
+    if relatorio is None:
+        abort(404)
+
+    arquivo = BytesIO()
+    estilos = getSampleStyleSheet()
+    documento = SimpleDocTemplate(arquivo, pagesize=A4, title=f"Relatório do chamado #{chamado_id}")
+    pagina = [
+        Paragraph("Call2Help", estilos["Heading2"]),
+        Paragraph(f"Relatório do chamado #{chamado_id}", estilos["Title"]),
+        Paragraph(escape(relatorio["titulo"]), estilos["Heading2"]),
+        Paragraph(f"Técnico: {escape(relatorio['tecnico'])}", estilos["BodyText"]),
+    ]
+    for rotulo, campo in (
+        ("Diagnóstico", "diagnostico"),
+        ("Serviço realizado", "servico_realizado"),
+        ("Conclusão do Atendimento", "conclusao_atendimento"),
+    ):
+        texto = "<br/>".join(escape(linha) for linha in relatorio[campo].splitlines())
+        pagina.append(Paragraph(rotulo, estilos["Heading2"]))
+        pagina.append(Paragraph(texto, estilos["BodyText"]))
+
+    documento.build(pagina)
+    arquivo.seek(0)
+    resposta = send_file(
+        arquivo, mimetype="application/pdf", as_attachment=True,
+        download_name=f"chamado-{chamado_id}-relatorio-{relatorio_id}.pdf",
+    )
+    resposta.cache_control.no_store = True
+    return resposta
+
+
+# Registra uma única decisão por resolução e atualiza o chamado na mesma transação.
+@app.post("/chamados/<int:chamado_id>/relatorios/<int:relatorio_id>/responder")
+def responder_relatorio(chamado_id, relatorio_id):
+    token = session.get("token_resposta")
+    enviado = request.form.get("token_resposta", "")
+    if not token or not compare_digest(token.encode(), enviado.encode()):
+        abort(403)
+
+    acao = request.form.get("acao")
+    motivo = request.form.get("motivo", "").strip()
+    if acao not in ("ciente", "reaberto"):
+        abort(400, description="Selecione uma resposta para o relatório.")
+    if acao == "reaberto" and not 1 <= len(motivo) <= 4000:
+        abort(400, description="Informe o motivo da reabertura, com até 4.000 caracteres.")
+
+    with psycopg.connect() as conexao:
+        # O bloqueio serializa respostas e mudanças de status do mesmo chamado.
+        chamado = conexao.execute(
+            """
+            SELECT status FROM chamados
+            WHERE id = %s AND autor_id = %s AND unidade_id = %s
+            FOR UPDATE
+            """,
+            (chamado_id, g.usuario["id"], g.usuario["unidade_id"]),
+        ).fetchone()
+        if chamado is None:
+            abort(404)
+        if chamado[0] != "Resolvido":
+            abort(409, description="O chamado já saiu da etapa de resolução.")
+
+        relatorio = conexao.execute(
+            """
+            UPDATE relatorios_chamado
+            SET resposta_cliente = %s, respondido_em = CURRENT_TIMESTAMP,
+                motivo_reabertura = %s
+            WHERE chamado_id = %s AND id = %s AND resposta_cliente IS NULL
+              AND id = (SELECT max(id) FROM relatorios_chamado WHERE chamado_id = %s)
+            RETURNING id
+            """,
+            (acao, motivo if acao == "reaberto" else None, chamado_id, relatorio_id, chamado_id),
+        ).fetchone()
+        if relatorio is None:
+            abort(409, description="Atualize a página e confira a resolução atual.")
+
+        status = "Encerrado" if acao == "ciente" else "Em atendimento"
+        conexao.execute("UPDATE chamados SET status = %s WHERE id = %s", (status, chamado_id))
+
+    flash("Ciência registrada. Chamado encerrado." if acao == "ciente" else "Chamado reaberto.")
+    return redirect(url_for("detalhes_chamado", chamado_id=chamado_id), code=303)
 
 # Registra o relatório e muda o status juntos, apenas para o técnico responsável.
 @app.post("/chamados/<int:chamado_id>/resolver")
@@ -256,9 +381,9 @@ def resolver_chamado(chamado_id):
 
     diagnostico = request.form.get("diagnostico", "").strip()
     servico = request.form.get("servico_realizado", "").strip()
-    resultado = request.form.get("resultado_teste", "").strip()
+    conclusao = request.form.get("conclusao_atendimento", "").strip()
 
-    if any(not 1 <= len(texto) <= 4000 for texto in (diagnostico, servico, resultado)):
+    if any(not 1 <= len(texto) <= 4000 for texto in (diagnostico, servico, conclusao)):
         abort(400, description="Preencha os três campos com até 4.000 caracteres cada.")
     if request.form.get("teste_aprovado") != "sim":
         abort(400, description="Confirme que o teste foi aprovado.")
@@ -281,11 +406,11 @@ def resolver_chamado(chamado_id):
         conexao.execute(
             """
             INSERT INTO relatorios_chamado (
-                chamado_id, tecnico_id, diagnostico, servico_realizado, resultado_teste
+                chamado_id, tecnico_id, diagnostico, servico_realizado, conclusao_atendimento
             )
             VALUES (%s, %s, %s, %s, %s)
             """,
-            (chamado_id, tecnico_id, diagnostico, servico, resultado),
+            (chamado_id, tecnico_id, diagnostico, servico, conclusao),
         )
 
     flash("Chamado resolvido. O relatório está disponível no portal.")
