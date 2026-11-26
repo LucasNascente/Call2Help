@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "componentes.html" import senha %}
+{% block titulo %}{{ usuario.nome }}{% endblock %}
+{% block caminho %}Perfil{% endblock %}
+{% macro campos(operacao) %}
+    <input type="hidden" name="token" value="{{ session.token_perfil }}">
+    <input type="hidden" name="acao" value="{{ operacao }}">
+{% endmacro %}
+{% block conteudo %}
+<div class="leitura pilha">
+    <header class="cabecalho pessoa">
+        {% if usuario.tem_foto %}<img class="foto-perfil" src="{{ url_for('perfil.foto') }}" alt="Foto de perfil">
+        {% else %}<span class="avatar">{{ usuario.nome[:1]|upper }}</span>{% endif %}
+        <div><h1>{{ usuario.nome }}</h1><p>{{ {'administrador':'Administrador','cliente':'Cliente','gestor':'Gestor','tecnico':'Técnico'}[usuario.perfil] }}{% if usuario.unidade %} · {{ usuario.unidade }}{% endif %}</p></div>
+    </header>
+    {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+    <section class="cartao perfil-cartao pilha">
+        <h2>Contato</h2>
+        <dl class="metadados">
+            <div><dt>E-mail</dt><dd>{{ usuario.email }}</dd></div>
+            <div><dt>Telefone</dt><dd>{{ usuario.telefone or 'Não informado' }}</dd></div>
+        </dl>
+        <details {% if acao == 'dados' %}open{% endif %}><summary class="botao">Alterar dados da conta</summary>
+            <form method="post" class="pilha">{{ campos('dados') }}
+                <label class="campo">Nome<input name="nome" autocomplete="name" maxlength="120" required value="{{ usuario.nome }}"></label>
+                <label class="campo">Telefone de contato<input type="tel" name="telefone" autocomplete="tel" maxlength="30" value="{{ usuario.telefone or '' }}"></label>
+                <p class="ajuda">A equipe de atendimento pode consultar esses contatos nos seus chamados.</p>
+                <button class="botao primario">Salvar dados</button>
+            </form>
+        </details>
+        <details {% if acao == 'foto' %}open{% endif %}><summary class="botao">{{ 'Alterar' if usuario.tem_foto else 'Adicionar' }} foto</summary>
+            <form method="post" enctype="multipart/form-data" class="pilha">{{ campos('foto') }}
+                <label class="campo">Foto de perfil (JPG, PNG ou WebP, até 3 MB)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+                <button class="botao primario">Salvar foto</button>
+            </form>
+        </details>
+    </section>
+    <section class="cartao perfil-cartao pilha"><h2>Acesso à conta</h2>
+        <details {% if acao == 'email' %}open{% endif %}><summary class="botao">Alterar e-mail</summary>
+            <form method="post" class="pilha">{{ campos('email') }}
+                <label class="campo">Novo e-mail<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
+                <label class="campo">Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
+                <button class="botao primario">Salvar e-mail</button>
+            </form>
+        </details>
+        <details {% if acao == 'senha' %}open{% endif %}><summary class="botao">Alterar senha</summary>
+            <form method="post" class="pilha">{{ campos('senha') }}
+                {{ senha('atual', 'Senha atual') }}{{ senha('nova', 'Nova senha', true) }}
+                <p class="ajuda">{{ regra_senha }}</p>
+                {{ senha('confirmacao', 'Confirmar nova senha', true) }}
+                <button class="botao primario">Salvar senha</button>
+            </form>
+        </details>
+    </section>
+    <div class="horizontal">
+        {% if usuario.perfil == 'administrador' %}<a class="botao" href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
+        {% elif usuario.perfil == 'cliente' %}<a class="botao" href="{{ url_for('meus_chamados') }}">Ver chamados</a>{% endif %}
+        <form method="post" action="{{ url_for('acesso.sair') }}"><input type="hidden" name="token_sair" value="{{ session.token_sair }}"><button class="botao">Sair da conta</button></form>
+    </div>
+</div>
+{% endblock %}

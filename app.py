@@ -11,12 +11,14 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 from psycopg.rows import dict_row
 
 from acesso import acesso
+from perfil import perfil as perfil_conta
 
 
 load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.register_blueprint(acesso)
+app.register_blueprint(perfil_conta)
 
 
 # As rotas de chamados consultam o perfil atual da conta antes de acessar dados.
@@ -182,9 +184,11 @@ def detalhes_chamado(chamado_id):
         chamado = conexao.execute(
             """
             SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
-                   c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel
+                   c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
+                   autor.email AS email_contato, autor.telefone AS telefone_contato
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
+            LEFT JOIN usuarios AS autor ON autor.id = c.autor_id
             WHERE c.id = %s
               AND (%s = 'gestor'
                    OR (%s = 'cliente' AND c.unidade_id = %s)

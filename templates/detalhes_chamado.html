@@ -41,6 +41,10 @@
             <h2>Detalhes</h2>
             <dl class="metadados">
                 <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
+                {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) and chamado.email_contato %}
+                    <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
+                    {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
+                {% endif %}
                 <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
                 {% if demo %}
                     <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>

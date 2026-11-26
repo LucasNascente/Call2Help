@@ -8,3 +8,4 @@ Werkzeug==3.1.9
 psycopg[binary]==3.3.9
 python-dotenv==1.2.4
 reportlab==4.4.9
+Pillow==13.0.0
