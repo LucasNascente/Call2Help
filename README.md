@@ -37,7 +37,7 @@ No pgAdmin, crie um banco chamado `call2help`. No **Query Tool** desse banco, ex
 1. `sql/schema.sql`
 2. `sql/002_impacto_chamados.sql`
 3. `sql/003_solicitacoes_acesso.sql`
-4. `sql/004_usuarios.sql`
+4. Execute os demais scripts da pasta `sql/` em ordem numérica, a partir de `004_usuarios.sql`.
 
 Se estiver retomando o projeto em um banco já configurado, execute apenas os scripts que ainda faltam.
 
@@ -71,7 +71,7 @@ Com o ambiente virtual ativado e o PostgreSQL rodando, execute:
 python -m flask --app app acesso criar-admin
 ```
 
-Informe nome, e-mail e uma senha única com pelo menos 12 caracteres. O terminal pede a confirmação e oculta a senha enquanto você digita. O PostgreSQL armazena o hash da senha. A conta criada será usada na futura tela de login.
+Informe nome, e-mail e uma senha única de 8 a 128 caracteres, com minúscula, maiúscula, número e símbolo. O terminal pede a confirmação e oculta a senha enquanto você digita. O PostgreSQL armazena o hash da senha. A conta criada será usada na futura tela de login.
 
 ### 4. Iniciar o Flask
 

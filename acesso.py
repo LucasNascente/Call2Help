@@ -5,10 +5,16 @@ from flask import Blueprint, redirect, render_template, request, session, url_fo
 from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
-from werkzeug.security import generate_password_hash
+from time import time
+from senhas import REGRA_SENHA, senha_valida
 from itsdangerous import BadData, URLSafeTimedSerializer
 
 acesso = Blueprint("acesso", __name__)
+
+@acesso.app_context_processor
+def regra_de_senha():
+    return {"regra_senha": REGRA_SENHA}
+
 
 # Exibe o formulário e autentica a conta de administrador.
 @acesso.route("/login", methods=["GET", "POST"])
@@ -89,7 +95,7 @@ def pedidos_pendentes():
             SELECT s.id, s.nome, s.email, u.nome AS unidade
             FROM solicitacoes_acesso AS s
             JOIN unidades AS u ON u.id = s.unidade_id
-            WHERE s.status = 'Aprovada'
+            WHERE s.status = 'Aprovada' AND NOT s.ativada AND s.senha_temporaria_hash IS NULL
               AND NOT EXISTS (
                   SELECT 1 FROM usuarios AS conta WHERE conta.email = s.email
               )
@@ -175,6 +181,7 @@ def solicitar_acesso():
     nome = request.form.get("nome", "").strip()
     email = request.form.get("email", "").strip().lower()
     unidade_id = request.form.get("unidade_id", type=int)
+    temporaria = request.form.get("temporaria", "")
     erro = ""
 
     with psycopg.connect(row_factory=dict_row) as conexao:
@@ -191,27 +198,24 @@ def solicitar_acesso():
                 erro = "Informe um e-mail válido."
             elif unidade_id not in {unidade["id"] for unidade in unidades}:
                 erro = "Selecione uma unidade cadastrada."
+            elif not senha_valida(temporaria):
+                erro = REGRA_SENHA
             else:
-                pedido = conexao.execute(
+                conexao.execute(
                     """
-                    INSERT INTO solicitacoes_acesso (nome, email, unidade_id)
-                    SELECT %s, %s, %s
+                    INSERT INTO solicitacoes_acesso (nome, email, unidade_id, senha_temporaria_hash)
+                    SELECT %s, %s, %s, %s
                     WHERE NOT EXISTS (
                         SELECT 1 FROM solicitacoes_acesso
-                        WHERE email = %s AND status IN ('Pendente', 'Aprovada')
+                        WHERE email = %s AND NOT ativada AND status IN ('Pendente', 'Aprovada')
                     ) AND NOT EXISTS (
                         SELECT 1 FROM usuarios WHERE email = %s
                     )
                     ON CONFLICT (email) WHERE status = 'Pendente'
                     DO NOTHING
-                    RETURNING id
                     """,
-                    (nome, email, unidade_id, email, email),
-                ).fetchone()
-                if pedido:
-                    token = assinador_primeiro_acesso().dumps(pedido["id"])
-                    session["primeiro_acesso"] = token
-                    return redirect(url_for("acesso.primeiro_acesso", token=token), code=303)
+                    (nome, email, unidade_id, generate_password_hash(temporaria), email, email),
+                )
 
                 return redirect(url_for("acesso.solicitar_acesso", enviado=1), code=303)
 
@@ -251,13 +255,13 @@ def cadastrar_conta_interna(perfil):
         raise click.ClickException("Informe um e-mail válido.")
 
     senha = click.prompt(
-        "Senha (pelo menos 12 caracteres)",
+        REGRA_SENHA,
         hide_input=True,
         confirmation_prompt=True,
     )
 
-    if len(senha) < 12:
-        raise click.ClickException("A senha precisa ter pelo menos 12 caracteres.")
+    if not senha_valida(senha):
+        raise click.ClickException(REGRA_SENHA)
 
     senha_hash = generate_password_hash(senha)
     with psycopg.connect() as conexao:
@@ -296,7 +300,8 @@ def assinador_primeiro_acesso():
 @acesso.after_request
 def proteger_links_de_ativacao(resposta):
     if request.endpoint in {
-        "acesso.ativar_conta", "acesso.primeiro_acesso", "acesso.convite_cliente"
+        "acesso.ativar_conta", "acesso.primeiro_acesso", "acesso.convite_cliente",
+        "acesso.identificar_pedido", "acesso.definir_senha",
     }:
         resposta.cache_control.no_store = True
         resposta.headers["Referrer-Policy"] = "no-referrer"
@@ -309,7 +314,7 @@ def buscar_pedido_para_convite(pedido_id):
             """
             SELECT s.email
             FROM solicitacoes_acesso AS s
-            WHERE s.id = %s AND s.status = 'Aprovada'
+            WHERE s.id = %s AND s.status = 'Aprovada' AND NOT s.ativada AND s.senha_temporaria_hash IS NULL
               AND NOT EXISTS (
                   SELECT 1 FROM usuarios AS u WHERE u.email = s.email
               )
@@ -353,6 +358,43 @@ def convite_cliente(pedido_id):
     )
 
 
+# A senha temporária identifica o pedido. A autorização para definir a senha dura dez minutos.
+@acesso.route("/primeiro-acesso", methods=["GET", "POST"])
+def identificar_pedido():
+    erro = ""
+    if request.method == "POST":
+        session.pop("ativacao", None)
+        email = request.form.get("email", "").strip().lower()
+        temporaria = request.form.get("temporaria", "")
+        with psycopg.connect(row_factory=dict_row) as conexao:
+            pedido = conexao.execute(
+                """
+                SELECT id, status, senha_temporaria_hash FROM solicitacoes_acesso
+                WHERE email = %s AND NOT ativada AND senha_temporaria_hash IS NOT NULL
+                ORDER BY id DESC LIMIT 1
+                """, (email,),
+            ).fetchone()
+        if not pedido or len(temporaria) > 128 or not check_password_hash(pedido["senha_temporaria_hash"], temporaria):
+            erro = "E-mail ou senha temporária inválidos."
+        elif pedido["status"] == "Aprovada":
+            session["ativacao"] = [pedido["id"], int(time()), token_urlsafe(32)]
+            return redirect(url_for("acesso.definir_senha"), code=303)
+        else:
+            erro = "Aguardando aprovação." if pedido["status"] == "Pendente" else "Solicitação recusada."
+    return render_template("identificar_pedido.html", erro=erro)
+
+
+@acesso.route("/primeiro-acesso/definir-senha", methods=["GET", "POST"])
+def definir_senha():
+    etapa = session.get("ativacao")
+    if not etapa or time() - etapa[1] > 600:
+        session.pop("ativacao", None)
+        return redirect(url_for("acesso.identificar_pedido"), code=303)
+    if request.method == "POST" and request.form.get("token") != etapa[2]:
+        abort(403)
+    return concluir_ativacao(etapa[0], via_temporaria=True)
+
+
 # O solicitante pode voltar ao mesmo link até criar a senha.
 @acesso.route("/primeiro-acesso/<token>", methods=["GET", "POST"])
 def primeiro_acesso(token):
@@ -376,15 +418,16 @@ def ativar_conta(token):
 
 
 # A criação da senha depende de uma aprovação válida em ambos os fluxos.
-def concluir_ativacao(pedido_id, *, acompanhamento=False):
+def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
     erro = ""
     with psycopg.connect(row_factory=dict_row) as conexao:
         pedido = conexao.execute(
             """
-            SELECT s.email, s.status,
+            SELECT s.email, s.status, s.ativada, s.senha_temporaria_hash,
                    EXISTS (SELECT 1 FROM usuarios AS u WHERE u.email = s.email) AS conta_ativa
             FROM solicitacoes_acesso AS s
             WHERE s.id = %s
+            FOR UPDATE OF s
             """,
             (pedido_id,),
         ).fetchone()
@@ -392,6 +435,8 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False):
         if pedido is None:
             abort(404, description="Solicitação não encontrada.")
 
+        if pedido["ativada"] or (pedido["senha_temporaria_hash"] is not None) != via_temporaria:
+            abort(409, description="Este primeiro acesso não está disponível.")
         if pedido["status"] != "Aprovada" or pedido["conta_ativa"]:
             if acompanhamento and request.method == "GET":
                 return render_template(
@@ -406,8 +451,10 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False):
             senha = request.form.get("senha", "")
             confirmacao = request.form.get("confirmacao", "")
 
-            if not 12 <= len(senha) <= 128:
-                erro = "Use uma senha de 12 a 128 caracteres."
+            if not senha_valida(senha):
+                erro = REGRA_SENHA
+            elif via_temporaria and check_password_hash(pedido["senha_temporaria_hash"], senha):
+                erro = "Escolha uma senha diferente da temporária."
             elif senha != confirmacao:
                 erro = "As senhas precisam ser iguais."
             else:
@@ -417,7 +464,7 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False):
                     INSERT INTO usuarios (nome, email, senha_hash, perfil, unidade_id)
                     SELECT nome, email, %s, 'cliente', unidade_id
                     FROM solicitacoes_acesso
-                    WHERE id = %s AND status = 'Aprovada'
+                    WHERE id = %s AND status = 'Aprovada' AND NOT ativada
                     ON CONFLICT (email) DO NOTHING
                     RETURNING id
                     """,
@@ -427,6 +474,10 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False):
                 if usuario is None:
                     abort(409, description="Este convite não está mais disponível.")
 
+                conexao.execute(
+                    """UPDATE solicitacoes_acesso SET ativada = true, senha_temporaria_hash = NULL
+                       WHERE email = %s AND status = 'Aprovada'""", (pedido["email"],),
+                )
                 session.clear()
                 flash("Conta ativada. Entre com seu e-mail e sua senha.")
                 return redirect(url_for("acesso.login"), code=303)

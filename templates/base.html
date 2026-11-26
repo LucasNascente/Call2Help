@@ -5,7 +5,7 @@
 {% set gestor = session.get('gestor_id') %}
 {% set tecnico = session.get('tecnico_id') %}
 {% set rota = request.endpoint %}
-{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta') or (not (cliente or admin or gestor or tecnico) and rota in ('inicio','acesso.login'))) %}
+{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha') or (not (cliente or admin or gestor or tecnico) and rota in ('inicio','acesso.login'))) %}
 {% if visual %}
     {% set itens = [('lista',url_for('inicio',visual='lista'),'ticket','Chamados'),
                     ('novo',url_for('inicio',visual='novo'),'novo','Novo chamado'),
@@ -28,7 +28,7 @@
     {% if rota == 'detalhes_chamado' %}
         {% set ativo = itens[0][0] %}
     {% else %}
-        {% set ativo = 'acesso.login' if rota == 'inicio' else rota %}
+        {% set ativo = 'acesso.login' if rota in ('inicio', 'perfil.conta') else rota %}
     {% endif %}
 {% endif %}
 <!doctype html>

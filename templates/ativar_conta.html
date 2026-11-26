@@ -9,7 +9,8 @@
     </header>
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
     <form method="post" class="pilha" data-validar>
-        {{ senha('senha', 'Nova senha', true) }}<p class="ajuda junto">Use entre 12 e 128 caracteres.</p>
+        {% if session.get('ativacao') %}<input type="hidden" name="token" value="{{ session['ativacao'][2] }}">{% endif %}
+        {{ senha('senha', 'Nova senha', true) }}<p class="ajuda junto">{{ regra_senha }}</p>
         {{ senha('confirmacao', 'Confirmar senha', true) }}
         <button type="submit" class="botao primario largo">Ativar conta</button>
 </form></section>{% endblock %}

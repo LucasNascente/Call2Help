@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "componentes.html" import icone, erro_campo %}
+{% from "componentes.html" import icone, erro_campo, senha %}
 {% block titulo %}Solicitar acesso{% endblock %}
 {% block conteudo %}
 <section class="auth-pagina">
@@ -7,7 +7,7 @@
     {% if enviado %}
     <div class="confirmacao"><span class="check">{{ icone('ok') }}</span>
         <h1>Solicitação recebida</h1>
-        <p>Se você já enviou um pedido, use o link de primeiro acesso recebido no envio ou fale com a administração.</p>
+        <p>Após a aprovação, abra Primeiro acesso pós-aprovação e informe seu e-mail e a senha temporária.</p>
         <a class="botao primario" href="{{ url_for('acesso.login') }}">Voltar para entrar</a>
     </div>
     {% else %}
@@ -34,6 +34,8 @@
                 <option value="{{ u.id }}" {% if u.id == unidade_id %}selected{% endif %}>{{ u.nome }}</option>
                 {% endfor %}
             </select>{{ erro_campo('unidade_id') }}</div>
+        {{ senha('temporaria', 'Senha temporária', true) }}
+        <p class="ajuda">{{ regra_senha }}</p>
         <button type="submit" class="botao primario largo">Enviar solicitação</button>
     </form>{% endif %}{% endif %}
 </section>

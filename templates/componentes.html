@@ -39,7 +39,7 @@
 {%- endmacro %}
 {% macro senha(id, label, nova=false) -%}
 <div class="campo"><label for="{{ id }}">{{ label }}</label><div class="senha-wrap">
-        <input name="{{ id }}" id="{{ id }}" type="password" required autocomplete="{{ 'new-password' if nova else 'current-password' }}" {% if nova %}minlength="12" maxlength="128"{% endif %} aria-describedby="erro-{{ id }}">
+        <input name="{{ id }}" id="{{ id }}" type="password" required autocomplete="{{ 'new-password' if nova else 'current-password' }}" {% if nova %}minlength="8" maxlength="128"{% endif %} aria-describedby="erro-{{ id }}">
         <button class="olho" type="button" data-senha="{{ id }}" aria-label="Mostrar {{ label|lower }}" aria-pressed="false" hidden>{{ icone('olho') }}{{ icone('oculto') }}</button>
     </div>{{ erro_campo(id) }}</div>
 {%- endmacro %}

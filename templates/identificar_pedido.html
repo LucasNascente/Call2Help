@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'componentes.html' import senha %}
+{% block titulo %}Primeiro acesso pós-aprovação{% endblock %}
+{% block conteudo %}
+<section class="auth-pagina">
+    <a class="voltar" href="{{ url_for('acesso.login') }}">Voltar para entrar</a>
+    <header class="cabecalho"><h1>Primeiro acesso pós-aprovação</h1><p>Use a senha temporária escolhida na solicitação.</p></header>
+    {% if erro %}<p class="aviso" role="alert">{{ erro }}</p>{% endif %}
+    <form method="post" class="pilha">
+        <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" required value="{{ request.form.get('email','') }}"></div>
+        {{ senha('temporaria', 'Senha temporária') }}
+        <button class="botao primario">Continuar</button>
+    </form>
+</section>
+{% endblock %}
