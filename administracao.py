@@ -5,6 +5,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from psycopg.rows import dict_row
 
 from acesso import criar_conta_interna
+from fotos import resposta_foto
 
 
 PERFIS = {"administrador": "Administrador", "gestor": "Gestor", "tecnico": "Técnico", "cliente": "Cliente", "logistica": "Logística"}
@@ -73,7 +74,8 @@ def usuarios():
     with psycopg.connect(row_factory=dict_row) as conexao:
         lista = conexao.execute(
             """
-            SELECT c.id, c.nome, c.email, c.perfil, c.unidade_id, u.nome AS unidade
+            SELECT c.id, c.nome, c.email, c.perfil, c.unidade_id, u.nome AS unidade,
+                   c.foto_perfil IS NOT NULL AS tem_foto
             FROM usuarios c LEFT JOIN unidades u ON u.id = c.unidade_id
             WHERE (%(perfil)s = '' OR c.perfil = %(perfil)s)
               AND (strpos(lower(c.nome), lower(%(busca)s)) > 0
@@ -132,3 +134,20 @@ def editar_usuario(usuario_id):
                 return redirect(url_for("administracao.usuarios"), code=303)
         unidades = conexao.execute("SELECT id, nome FROM unidades ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
     return render_template("admin_editar_usuario.html", usuario=usuario, unidades=unidades, perfis=PERFIS, erro=erro)
+
+# O painel consulta miniaturas pelo ID de cada cadastro ou solicitação.
+@administracao.get("/usuarios/<int:usuario_id>/foto")
+def foto_usuario(usuario_id):
+    with psycopg.connect() as conexao:
+        linha = conexao.execute("SELECT foto_perfil FROM usuarios WHERE id=%s", (usuario_id,)).fetchone()
+    return resposta_foto(linha)
+
+
+@administracao.get("/solicitacoes/<int:pedido_id>/foto")
+def foto_solicitacao(pedido_id):
+    with psycopg.connect() as conexao:
+        linha = conexao.execute(
+            """SELECT foto_perfil FROM solicitacoes_acesso
+               WHERE id=%s AND NOT ativada AND status IN ('Pendente', 'Aprovada')""", (pedido_id,),
+        ).fetchone()
+    return resposta_foto(linha)

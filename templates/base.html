@@ -1,4 +1,4 @@
-{% from 'componentes.html' import marca, tema, menu, icone with context %}
+{% from 'componentes.html' import marca, tema, menu, icone, rosto with context %}
 {% set visual = visual|default(false) %}
 {% set cliente = session.get('cliente_id') %}
 {% set admin = session.get('admin_id') %}
@@ -6,6 +6,8 @@
 {% set tecnico = session.get('tecnico_id') %}
 {% set rota = request.endpoint %}
 {% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha') or (not (cliente or admin or gestor or tecnico) and rota in ('inicio','acesso.login'))) %}
+{% set pessoa = avatar_da_sessao() if not visual and not publica else none %}
+{% set foto_atual = url_for('perfil.foto') if pessoa and pessoa.tem_foto else none %}
 {% if visual %}
     {% set itens = [('lista',url_for('inicio',visual='lista'),'ticket','Chamados'),
                     ('novo',url_for('inicio',visual='novo'),'novo','Novo chamado'),
@@ -55,7 +57,7 @@
         {{ marca() }}
         <nav aria-label="Navegação principal" class="menu">{{ menu(itens, ativo) }}</nav>
         <div class="conta-lateral">
-            <span class="avatar">{{ 'LR' if visual else icone('perfil') }}</span>
+            <span class="avatar">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</span>
             <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Visitante' }}</strong>
             {% if visual %}<small>Cliente de exemplo</small>{% endif %}</div>
         </div>
@@ -63,7 +65,7 @@
     <header class="topo">
         <div class="mobile-marca">{{ marca() }}</div>
         <div class="caminho"><span>{{ 'Administração' if admin and not visual else 'Atendimento' }}</span><i>/</i><strong>{% block caminho %}Portal{% endblock %}</strong></div>
-        <div class="acoes-topo">{{ tema() }}<a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else icone('perfil') }}</a></div>
+        <div class="acoes-topo">{{ tema() }}<a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</a></div>
     </header>
 {% endif %}
 <main id="conteudo" tabindex="-1" class="{{ 'main-publico' if publica else 'main-portal' }}">

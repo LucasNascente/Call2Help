@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from 'componentes.html' import rosto %}
 {% block titulo %}Usuários e equipe{% endblock %}{% block caminho %}Usuários e equipe{% endblock %}
 {% block conteudo %}
 <header class="cabecalho"><h1>Usuários e equipe</h1><a class="botao primario" href="{{ url_for('administracao.nova_conta') }}">Cadastrar membro da equipe</a></header>
@@ -15,9 +16,9 @@
     <div class="pedido-cab"><span>Conta</span><span>Unidade</span><span></span></div>
     {% for u in usuarios %}
     <div class="pedido">
-        <div class="pessoa"><span class="avatar">{{ u.nome[:1]|upper }}</span><div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small><small>{{ perfis[u.perfil] }}</small></div></div>
+        <div class="pessoa"><span class="avatar">{{ rosto(u.nome, url_for('administracao.foto_usuario', usuario_id=u.id) if u.tem_foto else none) }}</span><div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small><small>{{ perfis[u.perfil] }}</small></div></div>
         <span>{{ u.unidade or 'Sem unidade' }}</span>
-        <div class="horizontal"><a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}" aria-label="Editar {{ u.nome }}">Editar</a></div>
+        <div class="horizontal"><a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}" aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e unidade' if u.perfil == 'cliente' else 'Corrigir nome' }}</a></div>
     </div>
     {% endfor %}
 </div>

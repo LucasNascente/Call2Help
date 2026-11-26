@@ -19,7 +19,7 @@
     <div class="aviso">{{ icone('info') }}Nenhuma unidade disponível. Entre em contato com a administração.</div>
     {% else %}
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
-    <form method="post" class="pilha" data-validar>
+    <form method="post" enctype="multipart/form-data" class="pilha" data-validar>
         <div class="campo">
             <label for="nome">Nome completo</label>
             <input name="nome" id="nome" autocomplete="name" maxlength="120" required value="{{ nome }}" aria-describedby="erro-nome">{{ erro_campo('nome') }}</div>
@@ -34,6 +34,10 @@
                 <option value="{{ u.id }}" {% if u.id == unidade_id %}selected{% endif %}>{{ u.nome }}</option>
                 {% endfor %}
             </select>{{ erro_campo('unidade_id') }}</div>
+        <label class="campo">Foto de perfil (opcional)
+            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+            <small>JPG, PNG ou WebP, até 3 MB.</small>
+        </label>
         {{ senha('temporaria', 'Senha temporária', true) }}
         <p class="ajuda">{{ regra_senha }}</p>
         <button type="submit" class="botao primario largo">Enviar solicitação</button>

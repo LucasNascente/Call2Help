@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "componentes.html" import icone, vazio %}
+{% from "componentes.html" import icone, vazio, rosto %}
 {% block titulo %}Solicitações de acesso{% endblock %}{% block caminho %}Solicitações de acesso{% endblock %}
 {% block conteudo %}
 <header class="cabecalho"><h1>Solicitações de acesso</h1><p>Confira os dados e a unidade de cada cliente antes de liberar o acesso.</p></header>
@@ -10,7 +10,7 @@
     {% for p in pedidos %}
     <form class="pedido" method="post" action="{{ url_for('acesso.decidir_solicitacao', pedido_id=p.id) }}">
         <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
-        <div class="pessoa"><span class="avatar">{{ p.nome[:1]|upper }}</span><div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div></div>
+        <div class="pessoa"><span class="avatar">{{ rosto(p.nome, url_for('administracao.foto_solicitacao', pedido_id=p.id) if p.tem_foto else none) }}</span><div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div></div>
         <div class="campo">
             <select name="unidade_id" aria-label="Unidade de {{ p.nome }}">
                 {% for unidade in unidades %}
@@ -34,7 +34,7 @@
             <form class="pedido" method="post" action="{{ url_for('acesso.convite_cliente', pedido_id=p.id) }}">
                 <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
                 <div class="pessoa">
-                    <span class="avatar">{{ p.nome[:1]|upper }}</span>
+                    <span class="avatar">{{ rosto(p.nome, url_for('administracao.foto_solicitacao', pedido_id=p.id) if p.tem_foto else none) }}</span>
                     <div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div>
                 </div>
                 <span>{{ p.unidade }}</span>

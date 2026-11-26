@@ -1,14 +1,13 @@
 from hmac import compare_digest
-from io import BytesIO
 import re
 from secrets import token_urlsafe
 
 import psycopg
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, session, url_for
-from PIL import Image, ImageOps
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from fotos import preparar_foto, resposta_foto
 from senhas import REGRA_SENHA, senha_valida
 
 
@@ -31,25 +30,16 @@ def abrir_perfil_autenticado():
             return redirect(url_for("perfil.conta"))
 
 
-def preparar_foto():
-    arquivo = request.files.get("foto")
-    if not arquivo or not arquivo.filename:
-        raise ValueError("Selecione uma foto.")
-    dados = arquivo.stream.read(3 * 1024 * 1024 + 1)
-    if len(dados) > 3 * 1024 * 1024:
-        raise ValueError("A foto deve ter até 3 MB.")
-    try:
-        with Image.open(BytesIO(dados), formats=("JPEG", "PNG", "WEBP")) as imagem:
-            if imagem.width * imagem.height > 16_000_000:
-                raise ValueError("Escolha uma imagem de até 16 megapixels.")
-            imagem.thumbnail((512, 512))
-            imagem = ImageOps.exif_transpose(imagem).convert("RGB")
-            imagem.info.clear()
-            saida = BytesIO()
-            imagem.save(saida, "JPEG", quality=85)
-            return saida.getvalue()
-    except (OSError, Image.DecompressionBombError) as erro:
-        raise ValueError("Escolha uma foto válida em JPG, PNG ou WebP.") from erro
+@perfil.app_template_global()
+def avatar_da_sessao():
+    usuario_id, papel = identidade()
+    if usuario_id is None:
+        return None
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        return conexao.execute(
+            "SELECT nome, foto_perfil IS NOT NULL AS tem_foto FROM usuarios WHERE id=%s AND perfil=%s",
+            (usuario_id, papel),
+        ).fetchone()
 
 
 @perfil.get("/perfil/foto")
@@ -61,11 +51,7 @@ def foto():
         linha = conexao.execute(
             "SELECT foto_perfil FROM usuarios WHERE id = %s AND perfil = %s", (usuario_id, papel)
         ).fetchone()
-    if not linha or not linha[0]:
-        abort(404)
-    resposta = Response(bytes(linha[0]), mimetype="image/jpeg")
-    resposta.cache_control.no_store = True
-    return resposta
+    return resposta_foto(linha)
 
 
 def atualizar(conexao, conta, acao):
@@ -80,7 +66,7 @@ def atualizar(conexao, conta, acao):
             raise ValueError("Informe um telefone com DDD, de 8 a 15 dígitos.")
         conexao.execute("UPDATE usuarios SET nome=%s, telefone=%s WHERE id=%s", (nome, telefone or None, usuario_id))
     elif acao == "foto":
-        conexao.execute("UPDATE usuarios SET foto_perfil=%s WHERE id=%s", (preparar_foto(), usuario_id))
+        conexao.execute("UPDATE usuarios SET foto_perfil=%s WHERE id=%s", (preparar_foto(request.files.get("foto")), usuario_id))
     elif acao in ("email", "senha"):
         if not check_password_hash(conta["senha_hash"], request.form.get("atual", "")):
             raise ValueError("A senha atual está incorreta.")

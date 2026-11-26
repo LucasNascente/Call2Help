@@ -6,6 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from psycopg.rows import dict_row
 import click
 from time import time
+from fotos import preparar_foto
 from senhas import REGRA_SENHA, senha_valida
 from itsdangerous import BadData, URLSafeTimedSerializer
 
@@ -81,7 +82,7 @@ def pedidos_pendentes():
     with psycopg.connect(row_factory=dict_row) as conexao:
         pedidos = conexao.execute(
             """
-            SELECT id, nome, email, unidade_id
+            SELECT id, nome, email, unidade_id, foto_perfil IS NOT NULL AS tem_foto
             FROM solicitacoes_acesso
             WHERE status = 'Pendente'
             ORDER BY criado_em, id
@@ -93,7 +94,7 @@ def pedidos_pendentes():
         aprovados = conexao.execute(
             """
             SELECT s.id, s.nome, s.email, u.nome AS unidade,
-                   s.senha_temporaria_hash IS NULL AS usa_convite
+                   s.senha_temporaria_hash IS NULL AS usa_convite, s.foto_perfil IS NOT NULL AS tem_foto
             FROM solicitacoes_acesso AS s
             JOIN unidades AS u ON u.id = s.unidade_id
             WHERE s.status = 'Aprovada' AND NOT s.ativada
@@ -179,6 +180,7 @@ def sair():
 # Exibe o formulário e registra novos pedidos de acesso como pendentes.
 @acesso.route("/solicitar-acesso", methods=["GET", "POST"])
 def solicitar_acesso():
+    request.max_content_length = 3 * 1024 * 1024 + 65536
     nome = request.form.get("nome", "").strip()
     email = request.form.get("email", "").strip().lower()
     unidade_id = request.form.get("unidade_id", type=int)
@@ -201,11 +203,18 @@ def solicitar_acesso():
                 erro = "Selecione uma unidade cadastrada."
             elif not senha_valida(temporaria):
                 erro = REGRA_SENHA
-            else:
+            foto = None
+            arquivo = request.files.get("foto")
+            if not erro and arquivo and arquivo.filename:
+                try:
+                    foto = preparar_foto(arquivo)
+                except ValueError as exc:
+                    erro = str(exc)
+            if not erro:
                 conexao.execute(
                     """
-                    INSERT INTO solicitacoes_acesso (nome, email, unidade_id, senha_temporaria_hash)
-                    SELECT %s, %s, %s, %s
+                    INSERT INTO solicitacoes_acesso (nome, email, unidade_id, senha_temporaria_hash, foto_perfil)
+                    SELECT %s, %s, %s, %s, %s
                     WHERE NOT EXISTS (
                         SELECT 1 FROM solicitacoes_acesso
                         WHERE email = %s AND NOT ativada AND status IN ('Pendente', 'Aprovada')
@@ -215,7 +224,7 @@ def solicitar_acesso():
                     ON CONFLICT (email) WHERE status = 'Pendente'
                     DO NOTHING
                     """,
-                    (nome, email, unidade_id, generate_password_hash(temporaria), email, email),
+                    (nome, email, unidade_id, generate_password_hash(temporaria), foto, email, email),
                 )
 
                 return redirect(url_for("acesso.solicitar_acesso", enviado=1), code=303)
@@ -464,8 +473,8 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
                 # Copia os dados do pedido aprovado e impede uma segunda conta.
                 usuario = conexao.execute(
                     """
-                    INSERT INTO usuarios (nome, email, senha_hash, perfil, unidade_id)
-                    SELECT nome, email, %s, 'cliente', unidade_id
+                    INSERT INTO usuarios (nome, email, senha_hash, perfil, unidade_id, foto_perfil)
+                    SELECT nome, email, %s, 'cliente', unidade_id, foto_perfil
                     FROM solicitacoes_acesso
                     WHERE id = %s AND status = 'Aprovada' AND NOT ativada
                     ON CONFLICT (email) DO NOTHING
@@ -478,7 +487,7 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
                     abort(409, description="Este convite não está mais disponível.")
 
                 conexao.execute(
-                    """UPDATE solicitacoes_acesso SET ativada = true, senha_temporaria_hash = NULL
+                    """UPDATE solicitacoes_acesso SET ativada = true, senha_temporaria_hash = NULL, foto_perfil = NULL
                        WHERE email = %s AND status = 'Aprovada'""", (pedido["email"],),
                 )
                 session.clear()
