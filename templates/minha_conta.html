@@ -11,7 +11,7 @@
     <header class="cabecalho pessoa">
         {% if usuario.tem_foto %}<img class="foto-perfil" src="{{ url_for('perfil.foto') }}" alt="Foto de perfil">
         {% else %}<span class="avatar">{{ usuario.nome[:1]|upper }}</span>{% endif %}
-        <div><h1>{{ usuario.nome }}</h1><p>{{ {'administrador':'Administrador','cliente':'Cliente','gestor':'Gestor','tecnico':'Técnico'}[usuario.perfil] }}{% if usuario.unidade %} · {{ usuario.unidade }}{% endif %}</p></div>
+        <div><h1>{{ usuario.nome }}</h1><p>{{ {'administrador':'Administrador','cliente':'Cliente','gestor':'Gestor','tecnico':'Técnico'}[usuario.perfil] }}{% if usuario.empresa %} · {{ usuario.empresa }}{% endif %}</p></div>
     </header>
     {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
     <section class="cartao perfil-cartao pilha">

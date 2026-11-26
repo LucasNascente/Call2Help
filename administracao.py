@@ -31,40 +31,45 @@ def exigir_administrador():
             abort(403)
 
 
-# A renomeação usa o ID estável da unidade, preservando contas, solicitações e chamados.
+# A renomeação usa o ID estável da empresa, preservando contas, solicitações e chamados.
 @administracao.route("/unidades", methods=["GET", "POST"])
-def unidades():
+def unidades_legado():
+    return redirect(url_for("administracao.empresas"), code=308)
+
+
+@administracao.route("/empresas", methods=["GET", "POST"])
+def empresas():
     erro = ""
     nome = request.form.get("nome", "").strip()
     with psycopg.connect(row_factory=dict_row) as conexao:
         if request.method == "POST":
             if not 1 <= len(nome) <= 120:
-                erro = "Informe um nome de unidade com até 120 caracteres."
+                erro = "Informe um nome de empresa com até 120 caracteres."
             else:
                 try:
                     with conexao.transaction():
-                        if "unidade_id" in request.form:
-                            unidade_id = request.form.get("unidade_id", type=int)
+                        if "empresa_id" in request.form or "unidade_id" in request.form:
+                            empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
                             alterada = conexao.execute(
-                                "UPDATE unidades SET nome=%s WHERE id=%s RETURNING id", (nome, unidade_id)
+                                "UPDATE empresas SET nome=%s WHERE id=%s RETURNING id", (nome, empresa_id)
                             ).fetchone()
                             if alterada is None:
                                 abort(404)
                         else:
-                            conexao.execute("INSERT INTO unidades (nome) VALUES (%s)", (nome,))
+                            conexao.execute("INSERT INTO empresas (nome) VALUES (%s)", (nome,))
                 except psycopg.errors.UniqueViolation:
-                    erro = "Já existe uma unidade com esse nome."
+                    erro = "Já existe uma empresa com esse nome."
                 else:
-                    flash("Unidade salva.")
-                    return redirect(url_for("administracao.unidades"), code=303)
+                    flash("Empresa salva.")
+                    return redirect(url_for("administracao.empresas"), code=303)
         lista = conexao.execute(
             """
             SELECT u.id, u.nome, count(c.id) AS contas
-            FROM unidades u LEFT JOIN usuarios c ON c.unidade_id = u.id
+            FROM empresas u LEFT JOIN usuarios c ON c.empresa_id = u.id
             GROUP BY u.id ORDER BY u.nome, u.id
             """
         ).fetchall()
-    return render_template("admin_unidades.html", unidades=lista, erro=erro)
+    return render_template("admin_empresas.html", empresas=lista, erro=erro)
 
 
 @administracao.get("/usuarios")
@@ -74,9 +79,9 @@ def usuarios():
     with psycopg.connect(row_factory=dict_row) as conexao:
         lista = conexao.execute(
             """
-            SELECT c.id, c.nome, c.email, c.perfil, c.unidade_id, u.nome AS unidade,
+            SELECT c.id, c.nome, c.email, c.perfil, c.empresa_id, u.nome AS empresa,
                    c.foto_perfil IS NOT NULL AS tem_foto
-            FROM usuarios c LEFT JOIN unidades u ON u.id = c.unidade_id
+            FROM usuarios c LEFT JOIN empresas u ON u.id = c.empresa_id
             WHERE (%(perfil)s = '' OR c.perfil = %(perfil)s)
               AND (strpos(lower(c.nome), lower(%(busca)s)) > 0
                    OR strpos(lower(c.email), lower(%(busca)s)) > 0
@@ -108,12 +113,12 @@ def nova_conta():
     return render_template("admin_nova_conta.html", erro=erro)
 
 
-# Mudar a unidade altera o acesso futuro do cliente e mantém o histórico dos chamados na unidade de origem.
+# Mudar a empresa altera o acesso futuro do cliente e mantém o histórico dos chamados na empresa de origem.
 @administracao.route("/usuarios/<int:usuario_id>", methods=["GET", "POST"])
 def editar_usuario(usuario_id):
     erro = ""
     with psycopg.connect(row_factory=dict_row) as conexao:
-        consulta = "SELECT id, nome, email, perfil, unidade_id FROM usuarios WHERE id=%s"
+        consulta = "SELECT id, nome, email, perfil, empresa_id FROM usuarios WHERE id=%s"
         if request.method == "POST":
             consulta += " FOR UPDATE"
         usuario = conexao.execute(consulta, (usuario_id,)).fetchone()
@@ -121,19 +126,19 @@ def editar_usuario(usuario_id):
             abort(404)
         if request.method == "POST":
             nome = request.form.get("nome", "").strip()
-            unidade_id = usuario["unidade_id"]
+            empresa_id = usuario["empresa_id"]
             if not 1 <= len(nome) <= 120:
                 erro = "Informe um nome com até 120 caracteres."
             elif usuario["perfil"] == "cliente":
-                unidade_id = request.form.get("unidade_id", type=int)
-                if not conexao.execute("SELECT id FROM unidades WHERE id=%s FOR KEY SHARE", (unidade_id,)).fetchone():
-                    erro = "Selecione uma unidade cadastrada."
+                empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
+                if not conexao.execute("SELECT id FROM empresas WHERE id=%s FOR KEY SHARE", (empresa_id,)).fetchone():
+                    erro = "Selecione uma empresa cadastrada."
             if not erro:
-                conexao.execute("UPDATE usuarios SET nome=%s, unidade_id=%s WHERE id=%s", (nome, unidade_id, usuario_id))
+                conexao.execute("UPDATE usuarios SET nome=%s, empresa_id=%s WHERE id=%s", (nome, empresa_id, usuario_id))
                 flash("Dados da conta atualizados.")
                 return redirect(url_for("administracao.usuarios"), code=303)
-        unidades = conexao.execute("SELECT id, nome FROM unidades ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
-    return render_template("admin_editar_usuario.html", usuario=usuario, unidades=unidades, perfis=PERFIS, erro=erro)
+        empresas = conexao.execute("SELECT id, nome FROM empresas ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
+    return render_template("admin_editar_usuario.html", usuario=usuario, empresas=empresas, perfis=PERFIS, erro=erro)
 
 # O painel consulta miniaturas pelo ID de cada cadastro ou solicitação.
 @administracao.get("/usuarios/<int:usuario_id>/foto")

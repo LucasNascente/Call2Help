@@ -20,7 +20,7 @@
     {% if admin %}
         {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações'),
                         ('administracao.usuarios',url_for('administracao.usuarios'),'participantes','Usuários e equipe'),
-                        ('administracao.unidades',url_for('administracao.unidades'),'local','Unidades'),
+                        ('administracao.empresas',url_for('administracao.empresas'),'local','Empresas clientes'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif gestor %}
         {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),

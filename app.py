@@ -64,7 +64,7 @@ def carregar_usuario_dos_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
         g.usuario = conexao.execute(
             """
-            SELECT id, perfil, unidade_id
+            SELECT id, perfil, empresa_id
             FROM usuarios
             WHERE id = %s AND perfil = %s
             """,
@@ -96,21 +96,25 @@ def inicio():
     return render_template("Inicio.html", nome_projeto="Call2Help")
 
 
-# Exibe o formulário no GET e grava o chamado da unidade do cliente no POST.
+# Exibe o formulário no GET e grava o chamado da empresa do cliente no POST.
 @app.route("/chamados/novo", methods=["GET", "POST"])
 def abrir_chamado():
     titulo = ""
     descricao = ""
+    local_atendimento = ""
     erro = ""
 
     if request.method == "POST":
         titulo = request.form.get("titulo", "").strip()
         descricao = request.form.get("descricao", "").strip()
+        local_atendimento = request.form.get("local_atendimento", "").strip()
         impacto = request.form.get("impacto", "")
         resposta_atividade = request.form.get("atividade_continua", "")
 
         if not titulo or not descricao:
             erro = "Preencha o título e a descrição do chamado."
+        elif len(local_atendimento) > 200:
+            erro = "Informe um local de atendimento com até 200 caracteres."
         elif impacto not in ("pessoa", "equipe", "unidade"):
             erro = "Selecione quem foi afetado."
         elif resposta_atividade not in ("sim", "nao"):
@@ -124,9 +128,9 @@ def abrir_chamado():
                         """
                         INSERT INTO chamados (
                             titulo, descricao, impacto, atividade_continua,
-                            autor_id, unidade_id
+                            autor_id, empresa_id, local_atendimento
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
                         RETURNING id
                         """,
                         (
@@ -135,7 +139,8 @@ def abrir_chamado():
                             impacto,
                             atividade_continua,
                             g.usuario["id"],
-                            g.usuario["unidade_id"],
+                            g.usuario["empresa_id"],
+                            local_atendimento or None,
                         ),
                     )
                     chamado_id = resultado.fetchone()[0]
@@ -153,11 +158,12 @@ def abrir_chamado():
         nome_projeto="Call2Help",
         titulo=titulo,
         descricao=descricao,
+        local_atendimento=local_atendimento,
         erro=erro,
     )
 
 
-# Lista os chamados da unidade do cliente, do mais novo ao mais antigo.
+# Lista os chamados da empresa do cliente, do mais novo ao mais antigo.
 @app.get("/chamados")
 def meus_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
@@ -165,10 +171,10 @@ def meus_chamados():
             """
             SELECT id, titulo
             FROM chamados
-            WHERE unidade_id = %s
+            WHERE empresa_id = %s
             ORDER BY id DESC
             """,
-            (g.usuario["unidade_id"],),
+            (g.usuario["empresa_id"],),
         ).fetchall()
 
     return render_template(
@@ -178,7 +184,7 @@ def meus_chamados():
     )
 
 
-# Clientes consultam a unidade, técnicos consultam suas atribuições e gestores consultam a fila.
+# Clientes consultam a empresa, técnicos consultam suas atribuições e gestores consultam a fila.
 @app.get("/chamados/<int:chamado_id>")
 def detalhes_chamado(chamado_id):
     perfil = g.usuario["perfil"]
@@ -186,17 +192,19 @@ def detalhes_chamado(chamado_id):
         chamado = conexao.execute(
             """
             SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
+                   c.local_atendimento, e.nome AS empresa,
                    c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
                    autor.email AS email_contato, autor.telefone AS telefone_contato
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
+            LEFT JOIN empresas AS e ON e.id = c.empresa_id
             LEFT JOIN usuarios AS autor ON autor.id = c.autor_id
             WHERE c.id = %s
               AND (%s = 'gestor'
-                   OR (%s = 'cliente' AND c.unidade_id = %s)
+                   OR (%s = 'cliente' AND c.empresa_id = %s)
                    OR (%s = 'tecnico' AND c.tecnico_id = %s))
             """,
-            (chamado_id, perfil, perfil, g.usuario["unidade_id"], perfil, g.usuario["id"]),
+            (chamado_id, perfil, perfil, g.usuario["empresa_id"], perfil, g.usuario["id"]),
         ).fetchone()
         if chamado is None:
             abort(404)
@@ -278,14 +286,15 @@ def baixar_relatorio(chamado_id, relatorio_id):
         relatorio = conexao.execute(
             """
             SELECT c.titulo, r.diagnostico, r.servico_realizado, r.conclusao_atendimento,
-                   u.nome AS tecnico
+                   u.nome AS tecnico, e.nome AS empresa, c.local_atendimento
             FROM relatorios_chamado AS r
             JOIN chamados AS c ON c.id = r.chamado_id
+            LEFT JOIN empresas AS e ON e.id = c.empresa_id
             JOIN usuarios AS u ON u.id = r.tecnico_id
             WHERE c.id = %(chamado)s AND r.id = %(relatorio)s
               AND (%(perfil)s = 'gestor'
                    OR (%(perfil)s = 'cliente' AND c.autor_id = %(usuario)s
-                       AND c.unidade_id = %(unidade)s)
+                       AND c.empresa_id = %(empresa)s)
                    OR (%(perfil)s = 'tecnico' AND c.tecnico_id = %(usuario)s))
             """,
             {
@@ -293,7 +302,7 @@ def baixar_relatorio(chamado_id, relatorio_id):
                 "relatorio": relatorio_id,
                 "perfil": g.usuario["perfil"],
                 "usuario": g.usuario["id"],
-                "unidade": g.usuario["unidade_id"],
+                "empresa": g.usuario["empresa_id"],
             },
         ).fetchone()
     if relatorio is None:
@@ -308,6 +317,9 @@ def baixar_relatorio(chamado_id, relatorio_id):
         Paragraph(escape(relatorio["titulo"]), estilos["Heading2"]),
         Paragraph(f"Técnico: {escape(relatorio['tecnico'])}", estilos["BodyText"]),
     ]
+    for rotulo, campo in (("Empresa", "empresa"), ("Local de atendimento", "local_atendimento")):
+        if relatorio[campo]:
+            pagina.append(Paragraph(f"{rotulo}: {escape(relatorio[campo])}", estilos["BodyText"]))
     for rotulo, campo in (
         ("Diagnóstico", "diagnostico"),
         ("Serviço realizado", "servico_realizado"),
@@ -347,10 +359,10 @@ def responder_relatorio(chamado_id, relatorio_id):
         chamado = conexao.execute(
             """
             SELECT status FROM chamados
-            WHERE id = %s AND autor_id = %s AND unidade_id = %s
+            WHERE id = %s AND autor_id = %s AND empresa_id = %s
             FOR UPDATE
             """,
-            (chamado_id, g.usuario["id"], g.usuario["unidade_id"]),
+            (chamado_id, g.usuario["id"], g.usuario["empresa_id"]),
         ).fetchone()
         if chamado is None:
             abort(404)

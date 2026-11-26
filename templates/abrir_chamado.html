@@ -19,9 +19,13 @@
             {% if demo %}
             <div class="dupla">
                 <div class="campo"><label for="categoria">Categoria <em>*</em></label><select id="categoria"><option>Suporte de TI</option><option>Manutenção de equipamentos</option><option>Serviços de campo</option></select></div>
-                <div class="campo"><label for="local">Local do atendimento <em>*</em></label><input id="local" value="Sala 204"></div>
             </div>
             {% endif %}
+            <div class="campo">
+                <label for="local_atendimento">Local de atendimento (opcional)</label>
+                <input id="local_atendimento" name="local_atendimento" maxlength="200"
+                       placeholder="Filial, loja ou endereço" value="{{ 'Loja Asa Norte' if demo else local_atendimento|default('') }}">
+            </div>
             <div class="campo"><label for="descricao">Descrição <em>*</em></label>
                 <textarea id="descricao" name="descricao" rows="4" required aria-describedby="erro-descricao" placeholder="Descreva o que aconteceu.">{{ 'A impressora está ligada, mas não aparece disponível nos computadores da sala.' if demo else descricao|default('') }}</textarea>{{ erro_campo('descricao') }}
             </div>
@@ -30,7 +34,7 @@
             <h2><span>Impacto no trabalho</span></h2>
             <div class="dupla">
                 <div class="campo"><label for="impacto">Quem foi afetado? <em>*</em></label>
-                    <select id="impacto" name="impacto" required aria-describedby="erro-impacto"><option value="">Selecione o alcance</option>{% for k,v in [('pessoa','Uma pessoa'),('equipe','Uma equipe'),('unidade','A unidade inteira')] %}<option value="{{ k }}"{% if (demo and k=='equipe') or request.form.get('impacto')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('impacto') }}
+                    <select id="impacto" name="impacto" required aria-describedby="erro-impacto"><option value="">Selecione o alcance</option>{% for k,v in [('pessoa','Uma pessoa'),('equipe','Uma equipe'),('unidade','Toda a filial ou loja')] %}<option value="{{ k }}"{% if (demo and k=='equipe') or request.form.get('impacto')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('impacto') }}
                 </div>
                 <div class="campo"><label for="atividade_continua">A atividade consegue continuar? <em>*</em></label>
                     <select id="atividade_continua" name="atividade_continua" required aria-describedby="erro-atividade_continua"><option value="">Selecione uma opção</option>{% for k,v in [('sim','Sim, consegue continuar'),('nao','Não, a atividade parou')] %}<option value="{{ k }}"{% if (demo and k=='nao') or request.form.get('atividade_continua')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('atividade_continua') }}

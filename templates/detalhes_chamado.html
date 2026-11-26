@@ -48,12 +48,14 @@
                 <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
                 {% if demo %}
                     <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
-                    <div><dt>Unidade</dt><dd>Asa Norte</dd></div>
-                    <div><dt>Local</dt><dd>{{ chamado.local }}</dd></div>
+                    <div><dt>Empresa</dt><dd>Empresa de exemplo</dd></div>
+                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local }}</dd></div>
                 {% else %}
+                    <div><dt>Empresa</dt><dd>{{ chamado.empresa or 'Não informada' }}</dd></div>
+                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local_atendimento or 'Não informado' }}</dd></div>
                     <div>
                         <dt>Impacto</dt>
-                        <dd>{{ {'pessoa': 'Uma pessoa', 'equipe': 'Uma equipe', 'unidade': 'A unidade inteira'}.get(chamado.impacto, 'Sem dados') }}</dd>
+                        <dd>{{ {'pessoa': 'Uma pessoa', 'equipe': 'Uma equipe', 'unidade': 'Toda a filial ou loja'}.get(chamado.impacto, 'Sem dados') }}</dd>
                     </div>
                     <div>
                         <dt>Atividade continua</dt>
@@ -195,7 +197,7 @@
                         <div class="balao">
                             <div class="remetente"><strong>Ana Lima</strong><small>Técnica</small></div>
                             <time>09h25</time>
-                            <p>A impressora está conectada à rede da unidade?</p>
+                            <p>A impressora está conectada à rede da loja?</p>
                         </div>
                     </li>
                     <li class="mensagem">

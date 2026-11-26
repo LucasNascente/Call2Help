@@ -94,9 +94,9 @@ def conta():
     if "token_perfil" not in session:
         session["token_perfil"] = token_urlsafe(32)
     consulta = """
-        SELECT u.id, u.nome, u.email, u.telefone, u.perfil, un.nome AS unidade,
+        SELECT u.id, u.nome, u.email, u.telefone, u.perfil, un.nome AS empresa,
                u.foto_perfil IS NOT NULL AS tem_foto, u.senha_hash
-        FROM usuarios u LEFT JOIN unidades un ON un.id = u.unidade_id
+        FROM usuarios u LEFT JOIN empresas un ON un.id = u.empresa_id
         WHERE u.id = %s AND u.perfil = %s
     """
     if request.method == "POST":

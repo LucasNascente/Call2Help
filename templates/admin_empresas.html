@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Empresas clientes{% endblock %}{% block caminho %}Empresas clientes{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Empresas clientes</h1></header>
+{% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
+<div class="leitura pilha">
+    <form class="cartao perfil-cartao pilha" method="post">
+        <h2>Cadastrar empresa</h2>
+        <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+        <label class="campo">Nome da empresa<input name="nome" maxlength="120" required value="{{ request.form.get('nome','') if 'empresa_id' not in request.form else '' }}"></label>
+        <button class="botao primario">Cadastrar empresa</button>
+    </form>
+    <section class="cartao perfil-cartao pilha">
+        <h2>Empresas cadastradas</h2>
+        {% for u in empresas %}
+        <details {% if request.form.get('empresa_id')|int == u.id %}open{% endif %}>
+            <summary>{{ u.nome }} · {{ u.contas }} {{ 'conta' if u.contas == 1 else 'contas' }}</summary>
+            <form class="pilha" method="post">
+                <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+                <input type="hidden" name="empresa_id" value="{{ u.id }}">
+                <label class="campo">Nome da empresa<input name="nome" maxlength="120" required value="{{ u.nome }}"></label>
+                <button class="botao">Salvar nome</button>
+            </form>
+        </details>
+        {% else %}<p>Nenhuma empresa cadastrada.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}

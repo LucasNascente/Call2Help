@@ -4,17 +4,17 @@ Projeto de portfólio para atendimento de chamados de TI, manutenção de equipa
 
 ## O que funciona hoje
 
-- Abrir chamados com título, descrição, alcance do impacto e informação sobre a continuidade da atividade.
+- Abrir chamados da empresa do cliente com título, descrição, local de atendimento opcional e informações de impacto.
 - Listar chamados e consultar seus detalhes, incluindo a prioridade sugerida.
 - Consultar a fila de chamados abertos por prioridade e tempo de espera. Dentro da mesma prioridade, os chamados mais antigos aparecem primeiro.
-- Solicitar acesso informando nome, e-mail e unidade. O pedido fica pendente, com um pedido pendente por e-mail.
+- Solicitar acesso informando nome, e-mail e empresa. O pedido fica pendente, com um pedido pendente por e-mail.
 - Criar a primeira conta de administrador pelo terminal do Flask.
 
 | Quem foi afetado | A atividade continua | A atividade parou |
 | --- | --- | --- |
 | Uma pessoa | Baixa | Alta |
 | Uma equipe | Baixa | Alta |
-| A unidade inteira | Alta | Extrema |
+| Toda a filial ou loja | Alta | Extrema |
 
 Os chamados cadastrados antes das perguntas de impacto aparecem como **Sem dados** na fila e ficam depois dos chamados com prioridade calculada.
 
@@ -41,11 +41,11 @@ No pgAdmin, crie um banco chamado `call2help`. No **Query Tool** desse banco, ex
 
 Se estiver retomando o projeto em um banco já configurado, execute apenas os scripts que ainda faltam.
 
-Para testar o formulário de acesso, cadastre unidades de exemplo no Query Tool:
+Para testar o formulário de acesso, cadastre empresas de exemplo no Query Tool:
 
 ```sql
-INSERT INTO unidades (nome)
-VALUES ('Unidade Centro'), ('Unidade Norte')
+INSERT INTO empresas (nome)
+VALUES ('Smart Fit'), ('Bio Mundo')
 ON CONFLICT (nome) DO NOTHING;
 ```
 

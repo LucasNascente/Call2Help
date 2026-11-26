@@ -78,25 +78,25 @@ def pedidos_pendentes():
     if "token_decisao" not in session:
         session["token_decisao"] = token_urlsafe(32)
 
-    # Mostra os pedidos mais antigos primeiro e carrega as opções de unidade.
+    # Mostra os pedidos mais antigos primeiro e carrega as opções de empresa.
     with psycopg.connect(row_factory=dict_row) as conexao:
         pedidos = conexao.execute(
             """
-            SELECT id, nome, email, unidade_id, foto_perfil IS NOT NULL AS tem_foto
+            SELECT id, nome, email, empresa_id, foto_perfil IS NOT NULL AS tem_foto
             FROM solicitacoes_acesso
             WHERE status = 'Pendente'
             ORDER BY criado_em, id
             """
         ).fetchall()
-        unidades = conexao.execute(
-            "SELECT id, nome FROM unidades ORDER BY nome"
+        empresas = conexao.execute(
+            "SELECT id, nome FROM empresas ORDER BY nome"
         ).fetchall()
         aprovados = conexao.execute(
             """
-            SELECT s.id, s.nome, s.email, u.nome AS unidade,
+            SELECT s.id, s.nome, s.email, u.nome AS empresa,
                    s.senha_temporaria_hash IS NULL AS usa_convite, s.foto_perfil IS NOT NULL AS tem_foto
             FROM solicitacoes_acesso AS s
-            JOIN unidades AS u ON u.id = s.unidade_id
+            JOIN empresas AS u ON u.id = s.empresa_id
             WHERE s.status = 'Aprovada' AND NOT s.ativada
               AND NOT EXISTS (
                   SELECT 1 FROM usuarios AS conta WHERE conta.email = s.email
@@ -109,7 +109,7 @@ def pedidos_pendentes():
         "pedidos_pendentes.html",
         nome_projeto="Call2Help",
         pedidos=pedidos,
-        unidades=unidades,
+        empresas=empresas,
         aprovados=aprovados,
     )
 
@@ -134,24 +134,24 @@ def decidir_solicitacao(pedido_id):
 
     # Só altera pedidos pendentes, inclusive se duas abas enviarem a decisão.
     with psycopg.connect() as conexao:
-        unidade_id = None
+        empresa_id = None
         if status == "Aprovada":
-            unidade_id = request.form.get("unidade_id", type=int)
-            unidade = conexao.execute(
-                "SELECT id FROM unidades WHERE id = %s FOR KEY SHARE",
-                (unidade_id,),
+            empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
+            empresa = conexao.execute(
+                "SELECT id FROM empresas WHERE id = %s FOR KEY SHARE",
+                (empresa_id,),
             ).fetchone()
-            if unidade is None:
-                abort(400, description="Selecione uma unidade cadastrada para aprovar.")
+            if empresa is None:
+                abort(400, description="Selecione uma empresa cadastrada para aprovar.")
 
         pedido = conexao.execute(
             """
             UPDATE solicitacoes_acesso
-            SET status = %s, unidade_id = COALESCE(%s, unidade_id)
+            SET status = %s, empresa_id = COALESCE(%s, empresa_id)
             WHERE id = %s AND status = 'Pendente'
             RETURNING id
             """,
-            (status, unidade_id, pedido_id),
+            (status, empresa_id, pedido_id),
         ).fetchone()
 
     if pedido is None:
@@ -183,13 +183,13 @@ def solicitar_acesso():
     request.max_content_length = 3 * 1024 * 1024 + 65536
     nome = request.form.get("nome", "").strip()
     email = request.form.get("email", "").strip().lower()
-    unidade_id = request.form.get("unidade_id", type=int)
+    empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
     temporaria = request.form.get("temporaria", "")
     erro = ""
 
     with psycopg.connect(row_factory=dict_row) as conexao:
-        unidades = conexao.execute(
-            "SELECT id, nome FROM unidades ORDER BY nome"
+        empresas = conexao.execute(
+            "SELECT id, nome FROM empresas ORDER BY nome"
         ).fetchall()
 
         if request.method == "POST":
@@ -199,8 +199,8 @@ def solicitar_acesso():
                 r"[^@\s]+@[^@\s]+\.[^@\s]+", email
             ):
                 erro = "Informe um e-mail válido."
-            elif unidade_id not in {unidade["id"] for unidade in unidades}:
-                erro = "Selecione uma unidade cadastrada."
+            elif empresa_id not in {empresa["id"] for empresa in empresas}:
+                erro = "Selecione uma empresa cadastrada."
             elif not senha_valida(temporaria):
                 erro = REGRA_SENHA
             foto = None
@@ -213,7 +213,7 @@ def solicitar_acesso():
             if not erro:
                 conexao.execute(
                     """
-                    INSERT INTO solicitacoes_acesso (nome, email, unidade_id, senha_temporaria_hash, foto_perfil)
+                    INSERT INTO solicitacoes_acesso (nome, email, empresa_id, senha_temporaria_hash, foto_perfil)
                     SELECT %s, %s, %s, %s, %s
                     WHERE NOT EXISTS (
                         SELECT 1 FROM solicitacoes_acesso
@@ -224,7 +224,7 @@ def solicitar_acesso():
                     ON CONFLICT (email) WHERE status = 'Pendente'
                     DO NOTHING
                     """,
-                    (nome, email, unidade_id, generate_password_hash(temporaria), foto, email, email),
+                    (nome, email, empresa_id, generate_password_hash(temporaria), foto, email, email),
                 )
 
                 return redirect(url_for("acesso.solicitar_acesso", enviado=1), code=303)
@@ -232,10 +232,10 @@ def solicitar_acesso():
     return render_template(
         "solicitar_acesso.html",
         nome_projeto="Call2Help",
-        unidades=unidades,
+        empresas=empresas,
         nome=nome,
         email=email,
-        unidade_id=unidade_id,
+        empresa_id=empresa_id,
         erro=erro,
         enviado=request.method == "GET" and request.args.get("enviado") == "1",
     )
@@ -473,8 +473,8 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
                 # Copia os dados do pedido aprovado e impede uma segunda conta.
                 usuario = conexao.execute(
                     """
-                    INSERT INTO usuarios (nome, email, senha_hash, perfil, unidade_id, foto_perfil)
-                    SELECT nome, email, %s, 'cliente', unidade_id, foto_perfil
+                    INSERT INTO usuarios (nome, email, senha_hash, perfil, empresa_id, foto_perfil)
+                    SELECT nome, email, %s, 'cliente', empresa_id, foto_perfil
                     FROM solicitacoes_acesso
                     WHERE id = %s AND status = 'Aprovada' AND NOT ativada
                     ON CONFLICT (email) DO NOTHING

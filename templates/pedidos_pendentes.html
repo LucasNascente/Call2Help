@@ -2,20 +2,20 @@
 {% from "componentes.html" import icone, vazio, rosto %}
 {% block titulo %}Solicitações de acesso{% endblock %}{% block caminho %}Solicitações de acesso{% endblock %}
 {% block conteudo %}
-<header class="cabecalho"><h1>Solicitações de acesso</h1><p>Confira os dados e a unidade de cada cliente antes de liberar o acesso.</p></header>
+<header class="cabecalho"><h1>Solicitações de acesso</h1><p>Confira os dados e a empresa de cada cliente antes de liberar o acesso.</p></header>
 <div class="resumo"><strong>{{ pedidos|length }}</strong> {{ 'solicitação pendente' if pedidos|length==1 else 'solicitações pendentes' }}</div>
 {% if pedidos %}
 <div class="pedidos">
-    <div class="pedido-cab"><span>Cliente</span><span>Unidade</span><span>Decisão</span></div>
+    <div class="pedido-cab"><span>Cliente</span><span>Empresa</span><span>Decisão</span></div>
     {% for p in pedidos %}
     <form class="pedido" method="post" action="{{ url_for('acesso.decidir_solicitacao', pedido_id=p.id) }}">
         <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
         <div class="pessoa"><span class="avatar">{{ rosto(p.nome, url_for('administracao.foto_solicitacao', pedido_id=p.id) if p.tem_foto else none) }}</span><div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div></div>
         <div class="campo">
-            <select name="unidade_id" aria-label="Unidade de {{ p.nome }}">
-                {% for unidade in unidades %}
-                    <option value="{{ unidade.id }}"{% if unidade.id == p.unidade_id %} selected{% endif %}>
-                        {{ unidade.nome }}
+            <select name="empresa_id" aria-label="Empresa de {{ p.nome }}">
+                {% for empresa in empresas %}
+                    <option value="{{ empresa.id }}"{% if empresa.id == p.empresa_id %} selected{% endif %}>
+                        {{ empresa.nome }}
                     </option>
                 {% endfor %}
             </select>
@@ -29,7 +29,7 @@
 <section class="pilha">
     <h2>Aguardando ativação</h2>
     <div class="pedidos">
-        <div class="pedido-cab"><span>Cliente</span><span>Unidade</span><span>Primeiro acesso</span></div>
+        <div class="pedido-cab"><span>Cliente</span><span>Empresa</span><span>Primeiro acesso</span></div>
         {% for p in aprovados %}
             <form class="pedido" method="post" action="{{ url_for('acesso.convite_cliente', pedido_id=p.id) }}">
                 <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
@@ -37,7 +37,7 @@
                     <span class="avatar">{{ rosto(p.nome, url_for('administracao.foto_solicitacao', pedido_id=p.id) if p.tem_foto else none) }}</span>
                     <div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div>
                 </div>
-                <span>{{ p.unidade }}</span>
+                <span>{{ p.empresa }}</span>
                 <div class="horizontal">
                     {% if p.usa_convite %}<button class="botao pequeno" type="submit">Gerar link de primeiro acesso</button>
                     {% else %}<small>Aguardando o cliente definir a senha</small>{% endif %}

@@ -8,12 +8,12 @@
     <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
     <label class="campo">Nome<input name="nome" required maxlength="120" value="{{ request.form.get('nome', usuario.nome) }}"></label>
     {% if usuario.perfil == 'cliente' %}
-    <label class="campo">Unidade do cliente<select name="unidade_id" required>
-        {% for u in unidades %}
-        <option value="{{ u.id }}"{% if u.id == request.form.get('unidade_id', usuario.unidade_id)|int %} selected{% endif %}>{{ u.nome }}</option>
+    <label class="campo">Empresa do cliente<select name="empresa_id" required>
+        {% for u in empresas %}
+        <option value="{{ u.id }}"{% if u.id == request.form.get('empresa_id', usuario.empresa_id)|int %} selected{% endif %}>{{ u.nome }}</option>
         {% endfor %}
     </select></label>
-    <p class="ajuda">A unidade define quais chamados o cliente pode consultar.</p>
+    <p class="ajuda">A empresa define quais chamados o cliente pode consultar.</p>
     {% endif %}
     <button class="botao primario">Salvar alterações</button>
 </form>
