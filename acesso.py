@@ -249,21 +249,23 @@ def cadastrar_conta_interna(perfil):
     nome = click.prompt("Nome").strip()
     email = click.prompt("E-mail").strip().lower()
 
-    if not nome or len(nome) > 120:
-        raise click.ClickException("Informe um nome com até 120 caracteres.")
+    senha = click.prompt(REGRA_SENHA, hide_input=True, confirmation_prompt=True)
+    try:
+        usuario_id = criar_conta_interna(nome, email, senha, perfil)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"Conta de {perfil} criada com ID {usuario_id}.")
 
+
+def criar_conta_interna(nome, email, senha, perfil):
+    if perfil not in {"administrador", "tecnico", "gestor"}:
+        raise ValueError("Selecione um perfil válido.")
+    if not 1 <= len(nome) <= 120:
+        raise ValueError("Informe um nome com até 120 caracteres.")
     if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        raise click.ClickException("Informe um e-mail válido.")
-
-    senha = click.prompt(
-        REGRA_SENHA,
-        hide_input=True,
-        confirmation_prompt=True,
-    )
-
+        raise ValueError("Informe um e-mail válido.")
     if not senha_valida(senha):
-        raise click.ClickException(REGRA_SENHA)
-
+        raise ValueError(REGRA_SENHA)
     senha_hash = generate_password_hash(senha)
     with psycopg.connect() as conexao:
         usuario = conexao.execute(
@@ -277,9 +279,9 @@ def cadastrar_conta_interna(perfil):
         ).fetchone()
 
     if usuario is None:
-        raise click.ClickException("Já existe uma conta com esse e-mail.")
+        raise ValueError("Já existe uma conta com esse e-mail.")
 
-    click.echo(f"Conta de {perfil} criada com ID {usuario[0]}.")
+    return usuario[0]
 
 # Assina convites de ativação com a chave do Flask.
 def assinador_convite():

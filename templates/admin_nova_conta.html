@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "componentes.html" import senha %}
+{% block titulo %}Cadastrar membro da equipe{% endblock %}{% block caminho %}Usuários e equipe{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{{ url_for('administracao.usuarios') }}">Voltar para usuários e equipe</a>
+<header class="cabecalho"><h1>Cadastrar membro da equipe</h1></header>
+{% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+<form class="leitura cartao perfil-cartao pilha" method="post">
+    <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+    <label class="campo">Nome<input name="nome" maxlength="120" required value="{{ request.form.get('nome','') }}"></label>
+    <label class="campo">E-mail<input type="email" name="email" maxlength="254" required value="{{ request.form.get('email','') }}"></label>
+    <label class="campo">Perfil<select name="perfil" required>
+        <option value="">Selecione um perfil</option>
+        {% for valor, rotulo in [('tecnico','Técnico'),('gestor','Gestor')] %}
+        <option value="{{ valor }}"{% if request.form.get('perfil') == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select></label>
+    {{ senha('senha','Senha da conta',true) }}<p class="ajuda">{{ regra_senha }}</p>
+    <button class="botao primario">Cadastrar conta</button>
+</form>
+{% endblock %}

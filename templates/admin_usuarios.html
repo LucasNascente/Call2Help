@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários e equipe{% endblock %}{% block caminho %}Usuários e equipe{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Usuários e equipe</h1><a class="botao primario" href="{{ url_for('administracao.nova_conta') }}">Cadastrar membro da equipe</a></header>
+<form class="filtros horizontal" method="get">
+    <label class="campo">Buscar por nome, e-mail ou unidade<input type="search" name="q" value="{{ busca }}"></label>
+    <label class="campo">Perfil<select name="perfil"><option value="">Todos</option>
+        {% for valor, rotulo in perfis.items() %}<option value="{{ valor }}"{% if papel == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select></label>
+    <button class="botao">Buscar</button>
+    {% if busca or papel %}<a class="botao" href="{{ url_for('administracao.usuarios') }}">Limpar</a>{% endif %}
+</form>
+{% if usuarios %}
+<div class="pedidos">
+    <div class="pedido-cab"><span>Conta</span><span>Unidade</span><span></span></div>
+    {% for u in usuarios %}
+    <div class="pedido">
+        <div class="pessoa"><span class="avatar">{{ u.nome[:1]|upper }}</span><div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small><small>{{ perfis[u.perfil] }}</small></div></div>
+        <span>{{ u.unidade or 'Sem unidade' }}</span>
+        <div class="horizontal"><a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}" aria-label="Editar {{ u.nome }}">Editar</a></div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}<p class="aviso">Nenhuma conta encontrada.</p>{% endif %}
+{% endblock %}
