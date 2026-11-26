@@ -11,10 +11,39 @@
     <form class="pedido" method="post" action="{{ url_for('acesso.decidir_solicitacao', pedido_id=p.id) }}">
         <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
         <div class="pessoa"><span class="avatar">{{ p.nome[:1]|upper }}</span><div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div></div>
-        <span>{{ p.unidade }}</span>
+        <div class="campo">
+            <select name="unidade_id" aria-label="Unidade de {{ p.nome }}">
+                {% for unidade in unidades %}
+                    <option value="{{ unidade.id }}"{% if unidade.id == p.unidade_id %} selected{% endif %}>
+                        {{ unidade.nome }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
         <div class="horizontal"><button class="botao pequeno primario" type="submit" name="acao" value="aprovar">Aprovar</button><button class="botao pequeno" type="submit" name="acao" value="recusar">Recusar</button></div>
     </form>
     {% endfor %}
 </div>
 {% else %}{{ vazio('solicitacoes','Nenhuma solicitação pendente','Os próximos pedidos de acesso aparecerão aqui.') }}{% endif %}
+{% if aprovados %}
+<section class="pilha">
+    <h2>Aguardando ativação</h2>
+    <div class="pedidos">
+        <div class="pedido-cab"><span>Cliente</span><span>Unidade</span><span>Convite</span></div>
+        {% for p in aprovados %}
+            <form class="pedido" method="post" action="{{ url_for('acesso.convite_cliente', pedido_id=p.id) }}">
+                <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
+                <div class="pessoa">
+                    <span class="avatar">{{ p.nome[:1]|upper }}</span>
+                    <div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div>
+                </div>
+                <span>{{ p.unidade }}</span>
+                <div class="horizontal">
+                    <button class="botao pequeno" type="submit">Gerar link de primeiro acesso</button>
+                </div>
+            </form>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

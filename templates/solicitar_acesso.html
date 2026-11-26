@@ -7,7 +7,7 @@
     {% if enviado %}
     <div class="confirmacao"><span class="check">{{ icone('ok') }}</span>
         <h1>Solicitação recebida</h1>
-        <p>A administração vai conferir seu pedido e a unidade informada.</p>
+        <p>Se você já enviou um pedido, use o link de primeiro acesso recebido no envio ou fale com a administração.</p>
         <a class="botao primario" href="{{ url_for('acesso.login') }}">Voltar para entrar</a>
     </div>
     {% else %}

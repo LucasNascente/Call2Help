@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "componentes.html" import icone %}
+{% block titulo %}Primeiro acesso{% endblock %}
+
+{% block conteudo %}
+<section class="auth-pagina">
+    <a class="voltar" href="{{ url_for('acesso.login') }}">{{ icone('esq') }} Voltar para entrar</a>
+    <header class="cabecalho">
+        {% if conta_ativa %}
+            <h1>Conta ativa</h1>
+            <p>Entre com seu e-mail e sua senha para acessar o portal.</p>
+            <a class="botao primario" href="{{ url_for('acesso.login') }}">Entrar</a>
+        {% elif status == 'Pendente' %}
+            <h1>Aguardando aprovação</h1>
+            <p>Guarde o link desta página. Depois da aprovação, volte aqui para criar sua senha. O link vale por 30 dias.</p>
+            <a class="botao primario" href="{{ request.path }}">Consultar situação</a>
+        {% else %}
+            <h1>Solicitação recusada</h1>
+            <p>Fale com a administração se precisar revisar o pedido.</p>
+        {% endif %}
+    </header>
+</section>
+{% endblock %}

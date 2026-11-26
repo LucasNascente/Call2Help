@@ -71,14 +71,28 @@ def pedidos_pendentes():
     if "token_decisao" not in session:
         session["token_decisao"] = token_urlsafe(32)
 
-    # Mostra os pedidos mais antigos primeiro, com o nome da unidade.
+    # Mostra os pedidos mais antigos primeiro e carrega as opções de unidade.
     with psycopg.connect(row_factory=dict_row) as conexao:
         pedidos = conexao.execute(
+            """
+            SELECT id, nome, email, unidade_id
+            FROM solicitacoes_acesso
+            WHERE status = 'Pendente'
+            ORDER BY criado_em, id
+            """
+        ).fetchall()
+        unidades = conexao.execute(
+            "SELECT id, nome FROM unidades ORDER BY nome"
+        ).fetchall()
+        aprovados = conexao.execute(
             """
             SELECT s.id, s.nome, s.email, u.nome AS unidade
             FROM solicitacoes_acesso AS s
             JOIN unidades AS u ON u.id = s.unidade_id
-            WHERE s.status = 'Pendente'
+            WHERE s.status = 'Aprovada'
+              AND NOT EXISTS (
+                  SELECT 1 FROM usuarios AS conta WHERE conta.email = s.email
+              )
             ORDER BY s.criado_em, s.id
             """
         ).fetchall()
@@ -87,6 +101,8 @@ def pedidos_pendentes():
         "pedidos_pendentes.html",
         nome_projeto="Call2Help",
         pedidos=pedidos,
+        unidades=unidades,
+        aprovados=aprovados,
     )
 
 # Registra a decisão do administrador sobre um pedido pendente.
@@ -110,14 +126,24 @@ def decidir_solicitacao(pedido_id):
 
     # Só altera pedidos pendentes, inclusive se duas abas enviarem a decisão.
     with psycopg.connect() as conexao:
+        unidade_id = None
+        if status == "Aprovada":
+            unidade_id = request.form.get("unidade_id", type=int)
+            unidade = conexao.execute(
+                "SELECT id FROM unidades WHERE id = %s FOR KEY SHARE",
+                (unidade_id,),
+            ).fetchone()
+            if unidade is None:
+                abort(400, description="Selecione uma unidade cadastrada para aprovar.")
+
         pedido = conexao.execute(
             """
             UPDATE solicitacoes_acesso
-            SET status = %s
+            SET status = %s, unidade_id = COALESCE(%s, unidade_id)
             WHERE id = %s AND status = 'Pendente'
             RETURNING id
             """,
-            (status, pedido_id),
+            (status, unidade_id, pedido_id),
         ).fetchone()
 
     if pedido is None:
@@ -166,15 +192,27 @@ def solicitar_acesso():
             elif unidade_id not in {unidade["id"] for unidade in unidades}:
                 erro = "Selecione uma unidade cadastrada."
             else:
-                conexao.execute(
+                pedido = conexao.execute(
                     """
                     INSERT INTO solicitacoes_acesso (nome, email, unidade_id)
-                    VALUES (%s, %s, %s)
+                    SELECT %s, %s, %s
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM solicitacoes_acesso
+                        WHERE email = %s AND status IN ('Pendente', 'Aprovada')
+                    ) AND NOT EXISTS (
+                        SELECT 1 FROM usuarios WHERE email = %s
+                    )
                     ON CONFLICT (email) WHERE status = 'Pendente'
                     DO NOTHING
+                    RETURNING id
                     """,
-                    (nome, email, unidade_id),
-                )
+                    (nome, email, unidade_id, email, email),
+                ).fetchone()
+                if pedido:
+                    token = assinador_primeiro_acesso().dumps(pedido["id"])
+                    session["primeiro_acesso"] = token
+                    return redirect(url_for("acesso.primeiro_acesso", token=token), code=303)
+
                 return redirect(url_for("acesso.solicitar_acesso", enviado=1), code=303)
 
     return render_template(
@@ -246,43 +284,28 @@ def assinador_convite():
     )
 
 
-# Gera um convite local para um pedido aprovado que ainda não tem conta.
-@acesso.cli.command("gerar-convite")
-@click.argument("pedido_id", type=int)
-def gerar_convite(pedido_id):
-    with psycopg.connect() as conexao:
-        pedido = conexao.execute(
-            """
-            SELECT s.id
-            FROM solicitacoes_acesso AS s
-            WHERE s.id = %s AND s.status = 'Aprovada'
-              AND NOT EXISTS (
-                  SELECT 1 FROM usuarios AS u WHERE u.email = s.email
-              )
-            """,
-            (pedido_id,),
-        ).fetchone()
-
-    if pedido is None:
-        raise click.ClickException(
-            "O pedido precisa estar aprovado e o e-mail precisa estar sem conta."
-        )
-
-    token = assinador_convite().dumps(pedido_id)
-    click.echo(f"http://127.0.0.1:5000/ativar-conta/{token}")
+# Separa links de acompanhamento dos convites emitidos pela administração.
+def assinador_primeiro_acesso():
+    return URLSafeTimedSerializer(
+        current_app.secret_key,
+        salt="call2help-primeiro-acesso",
+    )
 
 
-# Permite que o cliente defina a senha usando um convite válido.
-@acesso.route("/ativar-conta/<token>", methods=["GET", "POST"])
-def ativar_conta(token):
-    try:
-        pedido_id = assinador_convite().loads(token, max_age=24 * 60 * 60)
-    except BadData:
-        abort(400, description="Convite inválido ou expirado.")
+# Os links de ativação ficam fora do cache e do cabeçalho Referer.
+@acesso.after_request
+def proteger_links_de_ativacao(resposta):
+    if request.endpoint in {
+        "acesso.ativar_conta", "acesso.primeiro_acesso", "acesso.convite_cliente"
+    }:
+        resposta.cache_control.no_store = True
+        resposta.headers["Referrer-Policy"] = "no-referrer"
+    return resposta
 
-    erro = ""
+
+def buscar_pedido_para_convite(pedido_id):
     with psycopg.connect(row_factory=dict_row) as conexao:
-        pedido = conexao.execute(
+        return conexao.execute(
             """
             SELECT s.email
             FROM solicitacoes_acesso AS s
@@ -294,8 +317,90 @@ def ativar_conta(token):
             (pedido_id,),
         ).fetchone()
 
+
+# Gera um convite local para um pedido aprovado que ainda não tem conta.
+@acesso.cli.command("gerar-convite")
+@click.argument("pedido_id", type=int)
+def gerar_convite(pedido_id):
+    if buscar_pedido_para_convite(pedido_id) is None:
+        raise click.ClickException(
+            "O pedido precisa estar aprovado e o e-mail precisa estar sem conta."
+        )
+
+    token = assinador_convite().dumps(pedido_id)
+    click.echo(f"http://127.0.0.1:5000/ativar-conta/{token}")
+
+
+# Permite à administração emitir um convite pela tela para um pedido já aprovado.
+@acesso.post("/admin/solicitacoes/<int:pedido_id>/convite")
+def convite_cliente(pedido_id):
+    if "admin_id" not in session:
+        return redirect(url_for("acesso.login"), code=303)
+    token = session.get("token_decisao")
+    if not token or request.form.get("token_decisao") != token:
+        abort(403)
+
+    pedido = buscar_pedido_para_convite(pedido_id)
+    if pedido is None:
+        abort(404, description="Não há um pedido aprovado e aguardando ativação.")
+
+    token = assinador_convite().dumps(pedido_id)
+    return render_template(
+        "convite_cliente.html",
+        nome_projeto="Call2Help",
+        email=pedido["email"],
+        link=url_for("acesso.ativar_conta", token=token, _external=True),
+    )
+
+
+# O solicitante pode voltar ao mesmo link até criar a senha.
+@acesso.route("/primeiro-acesso/<token>", methods=["GET", "POST"])
+def primeiro_acesso(token):
+    try:
+        pedido_id = assinador_primeiro_acesso().loads(token, max_age=30 * 24 * 60 * 60)
+    except BadData:
+        abort(400, description="Link de primeiro acesso inválido ou expirado.")
+
+    return concluir_ativacao(pedido_id, acompanhamento=True)
+
+
+# Mantém os convites da administração e do terminal válidos por 24 horas.
+@acesso.route("/ativar-conta/<token>", methods=["GET", "POST"])
+def ativar_conta(token):
+    try:
+        pedido_id = assinador_convite().loads(token, max_age=24 * 60 * 60)
+    except BadData:
+        abort(400, description="Convite inválido ou expirado.")
+
+    return concluir_ativacao(pedido_id)
+
+
+# A criação da senha depende de uma aprovação válida em ambos os fluxos.
+def concluir_ativacao(pedido_id, *, acompanhamento=False):
+    erro = ""
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        pedido = conexao.execute(
+            """
+            SELECT s.email, s.status,
+                   EXISTS (SELECT 1 FROM usuarios AS u WHERE u.email = s.email) AS conta_ativa
+            FROM solicitacoes_acesso AS s
+            WHERE s.id = %s
+            """,
+            (pedido_id,),
+        ).fetchone()
+
         if pedido is None:
-            abort(409, description="Este convite não está mais disponível.")
+            abort(404, description="Solicitação não encontrada.")
+
+        if pedido["status"] != "Aprovada" or pedido["conta_ativa"]:
+            if acompanhamento and request.method == "GET":
+                return render_template(
+                    "primeiro_acesso.html",
+                    nome_projeto="Call2Help",
+                    status=pedido["status"],
+                    conta_ativa=pedido["conta_ativa"],
+                )
+            abort(409, description="A solicitação não está disponível para ativação.")
 
         if request.method == "POST":
             senha = request.form.get("senha", "")

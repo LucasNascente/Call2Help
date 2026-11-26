@@ -26,7 +26,13 @@
                 {{ senha('senha', 'Senha') }}
                 <button type="submit" class="botao primario largo">Entrar</button>
             </form>
-            <div class="alternativa"><span>Ainda não tem uma conta?</span> <a href="{{ url_for('acesso.solicitar_acesso') }}">Solicitar acesso</a>
+            <div class="alternativa">
+                {% if session.get('primeiro_acesso') %}
+                    <a href="{{ url_for('acesso.primeiro_acesso', token=session['primeiro_acesso']) }}">Acompanhar primeiro acesso</a>
+                {% else %}
+                    <span>Ainda não tem uma conta?</span>
+                    <a href="{{ url_for('acesso.solicitar_acesso') }}">Solicitar acesso</a>
+                {% endif %}
             </div>
             <a class="link-previa" href="{{ url_for('inicio', visual='lista') }}">Ver prévia da interface</a>
         </div>
