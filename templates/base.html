@@ -16,7 +16,8 @@
                     ('abrir_chamado',url_for('abrir_chamado'),'novo','Novo chamado'),
                     ('acesso.login',url_for('acesso.login'),'perfil','Perfil' if cliente or admin else 'Entrar')] %}
     {% if admin %}
-        {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações de acesso'),
+        {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações'),
+                        ('administracao.unidades',url_for('administracao.unidades'),'local','Unidades'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif gestor %}
         {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),

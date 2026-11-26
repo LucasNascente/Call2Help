@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Unidades{% endblock %}{% block caminho %}Unidades{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Unidades</h1></header>
+{% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
+<div class="leitura pilha">
+    <form class="cartao perfil-cartao pilha" method="post">
+        <h2>Cadastrar unidade</h2>
+        <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+        <label class="campo">Nome da unidade<input name="nome" maxlength="120" required value="{{ request.form.get('nome','') if 'unidade_id' not in request.form else '' }}"></label>
+        <button class="botao primario">Cadastrar unidade</button>
+    </form>
+    <section class="cartao perfil-cartao pilha">
+        <h2>Unidades cadastradas</h2>
+        {% for u in unidades %}
+        <details {% if request.form.get('unidade_id')|int == u.id %}open{% endif %}>
+            <summary>{{ u.nome }} · {{ u.contas }} {{ 'conta' if u.contas == 1 else 'contas' }}</summary>
+            <form class="pilha" method="post">
+                <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+                <input type="hidden" name="unidade_id" value="{{ u.id }}">
+                <label class="campo">Nome da unidade<input name="nome" maxlength="120" required value="{{ u.nome }}"></label>
+                <button class="botao">Salvar nome</button>
+            </form>
+        </details>
+        {% else %}<p>Nenhuma unidade cadastrada.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}

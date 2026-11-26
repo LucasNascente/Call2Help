@@ -11,6 +11,7 @@ from flask import Flask, abort, flash, g, redirect, render_template, request, se
 from psycopg.rows import dict_row
 
 from acesso import acesso
+from administracao import administracao
 from perfil import perfil as perfil_conta
 
 
@@ -18,6 +19,7 @@ load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.register_blueprint(acesso)
+app.register_blueprint(administracao)
 app.register_blueprint(perfil_conta)
 
 

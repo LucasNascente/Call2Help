@@ -92,10 +92,11 @@ def pedidos_pendentes():
         ).fetchall()
         aprovados = conexao.execute(
             """
-            SELECT s.id, s.nome, s.email, u.nome AS unidade
+            SELECT s.id, s.nome, s.email, u.nome AS unidade,
+                   s.senha_temporaria_hash IS NULL AS usa_convite
             FROM solicitacoes_acesso AS s
             JOIN unidades AS u ON u.id = s.unidade_id
-            WHERE s.status = 'Aprovada' AND NOT s.ativada AND s.senha_temporaria_hash IS NULL
+            WHERE s.status = 'Aprovada' AND NOT s.ativada
               AND NOT EXISTS (
                   SELECT 1 FROM usuarios AS conta WHERE conta.email = s.email
               )
