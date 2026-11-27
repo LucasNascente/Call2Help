@@ -115,115 +115,119 @@
         {% endif %}
     </aside>
 
-    {% if not demo and (relatorio or token_resolucao) %}
-        <section class="conversa">
-            {% if relatorio %}
-                <h2>Relatório de atendimento</h2>
+    <div class="detalhe-atividades">
+        {% if not demo and (relatorio or token_resolucao) %}
+            <section class="conversa">
+                {% if relatorio %}
+                    <h2>Relatório de atendimento</h2>
 
-                <h3>Diagnóstico</h3>
-                <p class="texto-livre">{{ relatorio.diagnostico }}</p>
+                    <h3>Diagnóstico</h3>
+                    <p class="texto-livre">{{ relatorio.diagnostico }}</p>
 
-                <h3>Serviço realizado</h3>
-                <p class="texto-livre">{{ relatorio.servico_realizado }}</p>
+                    <h3>Serviço realizado</h3>
+                    <p class="texto-livre">{{ relatorio.servico_realizado }}</p>
 
-                <h3>Conclusão do Atendimento</h3>
-                <p class="texto-livre">{{ relatorio.conclusao_atendimento }}</p>
+                    <h3>Conclusão do Atendimento</h3>
+                    <p class="texto-livre">{{ relatorio.conclusao_atendimento }}</p>
 
-                <a class="botao" href="{{ url_for('baixar_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
-                    Baixar PDF
-                </a>
+                    <a class="botao" href="{{ url_for('baixar_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                        Baixar PDF
+                    </a>
 
-                {% if relatorio.resposta_cliente == 'ciente' %}
-                    <p>Ciência registrada pelo autor.</p>
-                {% elif relatorio.resposta_cliente == 'reaberto' %}
-                    <h3>Motivo da reabertura</h3>
-                    <p class="texto-livre">{{ relatorio.motivo_reabertura }}</p>
+                    {% if relatorio.resposta_cliente == 'ciente' %}
+                        <p>Ciência registrada pelo autor.</p>
+                    {% elif relatorio.resposta_cliente == 'reaberto' %}
+                        <h3>Motivo da reabertura</h3>
+                        <p class="texto-livre">{{ relatorio.motivo_reabertura }}</p>
+                    {% endif %}
+
+                    {% if token_resposta %}
+                        <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                            <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
+                            <button class="botao primario" type="submit" name="acao" value="ciente">
+                                Confirmar ciência e encerrar
+                            </button>
+                        </form>
+
+                        <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                            <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
+                            <div class="campo">
+                                <label for="motivo">Motivo da reabertura</label>
+                                <textarea id="motivo" name="motivo" rows="3" maxlength="4000" required></textarea>
+                            </div>
+                            <button class="botao" type="submit" name="acao" value="reaberto">Reabrir chamado</button>
+                        </form>
+                    {% endif %}
                 {% endif %}
 
-                {% if token_resposta %}
-                    <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
-                        <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
-                        <button class="botao primario" type="submit" name="acao" value="ciente">
-                            Confirmar ciência e encerrar
-                        </button>
-                    </form>
-
-                    <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
-                        <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
-                        <div class="campo">
-                            <label for="motivo">Motivo da reabertura</label>
-                            <textarea id="motivo" name="motivo" rows="3" maxlength="4000" required></textarea>
-                        </div>
-                        <button class="botao" type="submit" name="acao" value="reaberto">Reabrir chamado</button>
+                {% if token_resolucao %}
+                    <h2>Registrar resolução</h2>
+                    <form class="pilha" method="post" action="{{ url_for('resolver_chamado', chamado_id=chamado.id) }}">
+                        <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
+                        {% for nome, rotulo in [
+                            ('diagnostico', 'Diagnóstico'),
+                            ('servico_realizado', 'Serviço realizado'),
+                            ('conclusao_atendimento', 'Conclusão do Atendimento')
+                        ] %}
+                            <div class="campo">
+                                <label for="{{ nome }}">{{ rotulo }}</label>
+                                <textarea id="{{ nome }}" name="{{ nome }}" rows="3" maxlength="4000" required></textarea>
+                            </div>
+                        {% endfor %}
+                        <label>
+                            <input type="checkbox" name="teste_aprovado" value="sim" required>
+                            Confirmo que o teste foi aprovado
+                        </label>
+                        <button class="botao primario" type="submit">Resolver chamado</button>
                     </form>
                 {% endif %}
-            {% endif %}
+            </section>
+        {% endif %}
 
-            {% if token_resolucao %}
-                <h2>Registrar resolução</h2>
-                <form class="pilha" method="post" action="{{ url_for('resolver_chamado', chamado_id=chamado.id) }}">
-                    <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
-                    {% for nome, rotulo in [
-                        ('diagnostico', 'Diagnóstico'),
-                        ('servico_realizado', 'Serviço realizado'),
-                        ('conclusao_atendimento', 'Conclusão do Atendimento')
-                    ] %}
-                        <div class="campo">
-                            <label for="{{ nome }}">{{ rotulo }}</label>
-                            <textarea id="{{ nome }}" name="{{ nome }}" rows="3" maxlength="4000" required></textarea>
-                        </div>
-                    {% endfor %}
-                    <label>
-                        <input type="checkbox" name="teste_aprovado" value="sim" required>
-                        Confirmo que o teste foi aprovado
-                    </label>
-                    <button class="botao primario" type="submit">Resolver chamado</button>
-                </form>
-            {% endif %}
-        </section>
-    {% endif %}
-
-    {% if demo %}
-        <section class="conversa">
-            <h2>Conversa e histórico</h2>
-            <ol class="linha-tempo">
-                <li class="evento">
-                    <span class="marco"></span>
-                    <div>Chamado aberto por {{ 'Maria Santos' if chamado.convidado else 'Lucas Rocha' }}.<time>09h10</time></div>
-                </li>
-                {% if chamado.id == 1042 %}
-                    <li class="mensagem">
-                        <span class="avatar mini">AL</span>
-                        <div class="balao">
-                            <div class="remetente"><strong>Ana Lima</strong><small>Técnica</small></div>
-                            <time>09h25</time>
-                            <p>A impressora está conectada à rede da loja?</p>
-                        </div>
-                    </li>
-                    <li class="mensagem">
-                        <span class="avatar mini">LR</span>
-                        <div class="balao">
-                            <div class="remetente"><strong>Lucas Rocha</strong><small>Cliente</small></div>
-                            <time>09h28</time>
-                            <p>Sim, mas o indicador de rede está piscando.</p>
-                        </div>
-                    </li>
+        {% if demo %}
+            <section class="conversa">
+                <h2>Conversa e histórico</h2>
+                <ol class="linha-tempo">
                     <li class="evento">
                         <span class="marco"></span>
-                        <div>Status alterado para Em atendimento.<time>09h30</time></div>
+                        <div>Chamado aberto por {{ 'Maria Santos' if chamado.convidado else 'Lucas Rocha' }}.<time>09h10</time></div>
                     </li>
-                {% endif %}
-            </ol>
-            <div class="compositor">
-                <div class="campo">
-                    <label for="mensagem">Mensagem</label>
-                    <textarea id="mensagem" rows="3" placeholder="Escreva uma mensagem de exemplo…"></textarea>
+                    {% if chamado.id == 1042 %}
+                        <li class="mensagem">
+                            <span class="avatar mini">AL</span>
+                            <div class="balao">
+                                <div class="remetente"><strong>Ana Lima</strong><small>Técnica</small></div>
+                                <time>09h25</time>
+                                <p>A impressora está conectada à rede da loja?</p>
+                            </div>
+                        </li>
+                        <li class="mensagem">
+                            <span class="avatar mini">LR</span>
+                            <div class="balao">
+                                <div class="remetente"><strong>Lucas Rocha</strong><small>Cliente</small></div>
+                                <time>09h28</time>
+                                <p>Sim, mas o indicador de rede está piscando.</p>
+                            </div>
+                        </li>
+                        <li class="evento">
+                            <span class="marco"></span>
+                            <div>Status alterado para Em atendimento.<time>09h30</time></div>
+                        </li>
+                    {% endif %}
+                </ol>
+                <div class="compositor">
+                    <div class="campo">
+                        <label for="mensagem">Mensagem</label>
+                        <textarea id="mensagem" rows="3" placeholder="Escreva uma mensagem de exemplo…"></textarea>
+                    </div>
+                    <div class="compositor-acao">
+                        <button class="botao primario pequeno exemplo-inativo" disabled type="button">Enviar mensagem</button>
+                    </div>
                 </div>
-                <div class="compositor-acao">
-                    <button class="botao primario pequeno exemplo-inativo" disabled type="button">Enviar mensagem</button>
-                </div>
-            </div>
-        </section>
-    {% endif %}
+            </section>
+        {% elif historico is not none %}
+            {% include 'conversa_chamado.html' %}
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

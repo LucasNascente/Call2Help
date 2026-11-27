@@ -1,0 +1,35 @@
+<section class="conversa" aria-labelledby="titulo-conversa">
+    <h2 id="titulo-conversa">Conversa e histórico</h2>
+    <ol class="linha-tempo">
+        {% for evento in historico %}
+            {% set data %}<time datetime="{{ evento.quando.isoformat() }}">{{ evento.horario.strftime('%d/%m/%Y às %H:%M') }}</time>{% endset %}
+            {% if evento.nome is not none %}
+                <li class="mensagem" id="mensagem-{{ evento.id }}">
+                    <span class="avatar mini" aria-hidden="true">{{ evento.nome[:1]|upper }}</span>
+                    <div class="balao">
+                        <div class="remetente"><strong>{{ evento.nome }}</strong></div>
+                        {{ data }}
+                        <p class="texto-livre">{{ evento.texto }}</p>
+                    </div>
+                </li>
+            {% else %}
+                <li class="evento">
+                    <span class="marco" aria-hidden="true"></span>
+                    <div><span class="texto-livre">{{ evento.texto }}</span>{{ data }}</div>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+    {% if token_mensagem %}
+        <form class="compositor" method="post" action="{{ url_for('enviar_mensagem', chamado_id=chamado.id) }}">
+            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
+            <div class="campo">
+                <label for="mensagem">Mensagem</label>
+                <textarea id="mensagem" name="mensagem" rows="3" maxlength="4000" placeholder="Escreva uma mensagem…" required></textarea>
+            </div>
+            <div class="compositor-acao">
+                <button class="botao primario pequeno" type="submit">Enviar mensagem</button>
+            </div>
+        </form>
+    {% endif %}
+</section>

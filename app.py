@@ -12,6 +12,7 @@ from psycopg.rows import dict_row
 
 from acesso import acesso
 from administracao import administracao
+from conversa import listar_historico, participantes_da_conversa
 from perfil import perfil as perfil_conta
 
 
@@ -28,6 +29,7 @@ PERFIS_POR_ROTA = {
     "abrir_chamado": {"cliente"},
     "meus_chamados": {"cliente"},
     "detalhes_chamado": {"cliente", "gestor", "tecnico"},
+    "enviar_mensagem": {"cliente", "tecnico"},
     "fila_chamados": {"gestor"},
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
@@ -210,6 +212,14 @@ def detalhes_chamado(chamado_id):
         if chamado is None:
             abort(404)
 
+        participante = participantes_da_conversa(chamado, g.usuario)
+        historico = listar_historico(conexao, chamado_id) if participante or perfil == "gestor" else None
+        token_mensagem = None
+        if participante and chamado["status"] != "Encerrado":
+            if "token_mensagem" not in session:
+                session["token_mensagem"] = token_urlsafe(32)
+            token_mensagem = session["token_mensagem"]
+
         relatorio = None
         if perfil != "cliente" or chamado["autor_id"] == g.usuario["id"]:
             relatorio = conexao.execute(
@@ -274,11 +284,49 @@ def detalhes_chamado(chamado_id):
         tecnicos=tecnicos,
         token_atribuicao=token_atribuicao,
         relatorio=relatorio,
+        historico=historico,
+        token_mensagem=token_mensagem,
         token_resposta=token_resposta,
         token_resolucao=token_resolucao,
         rota_voltar=rota_voltar,
         rotulo_voltar=rotulo_voltar,
     )
+
+# Revalida autor, empresa e atribuição no momento do envio.
+@app.post("/chamados/<int:chamado_id>/mensagens")
+def enviar_mensagem(chamado_id):
+    token = session.get("token_mensagem")
+    recebido = request.form.get("token_mensagem", "")
+    if not token or not compare_digest(token.encode(), recebido.encode()):
+        abort(403)
+
+    texto = request.form.get("mensagem", "").strip()
+    if not 1 <= len(texto) <= 4000:
+        abort(400, description="Escreva uma mensagem de até 4.000 caracteres.")
+
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        chamado = conexao.execute(
+            """
+            SELECT autor_id, tecnico_id, empresa_id, status
+            FROM chamados WHERE id=%s FOR SHARE
+            """, (chamado_id,),
+        ).fetchone()
+        if not chamado or not participantes_da_conversa(chamado, g.usuario):
+            abort(404)
+        if g.usuario["perfil"] == "cliente" and chamado["empresa_id"] != g.usuario["empresa_id"]:
+            abort(404)
+        if chamado["status"] == "Encerrado":
+            abort(409, description="A conversa foi encerrada com o chamado.")
+
+        mensagem = conexao.execute(
+            """
+            INSERT INTO mensagens_chamado (chamado_id, autor_id, texto)
+            VALUES (%s, %s, %s) RETURNING id
+            """, (chamado_id, g.usuario["id"], texto),
+        ).fetchone()
+
+    return redirect(url_for("detalhes_chamado", chamado_id=chamado_id, _anchor=f"mensagem-{mensagem['id']}"), code=303)
+
 
 # Entrega o PDF às mesmas pessoas que podem ler o relatório no portal.
 @app.get("/chamados/<int:chamado_id>/relatorios/<int:relatorio_id>/pdf")

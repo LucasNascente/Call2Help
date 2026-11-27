@@ -1563,6 +1563,18 @@ details summary {
     margin-bottom:.6rem;
 }
 
+.detalhe-atividades {
+    grid-area:conversa;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:1.45rem;
+}
+
+.linha-tempo .texto-livre {
+    overflow-wrap:anywhere;
+}
+
 .conversa {
     grid-area:conversa;
     border-top:1px solid var(--linha);
