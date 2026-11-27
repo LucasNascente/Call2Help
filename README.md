@@ -4,7 +4,7 @@ Projeto de portfólio para atendimento de chamados de TI, manutenção de equipa
 
 ## O que funciona hoje
 
-- Abrir chamados da empresa do cliente com título, descrição, local de atendimento opcional e informações de impacto.
+- Abrir chamados da empresa do cliente com título, descrição, local de atendimento obrigatório e informações de impacto.
 - Listar chamados e consultar seus detalhes, incluindo a prioridade sugerida.
 - Consultar a fila de chamados abertos por prioridade e tempo de espera. Dentro da mesma prioridade, os chamados mais antigos aparecem primeiro.
 - Solicitar acesso informando nome, e-mail e empresa. O pedido fica pendente, com um pedido pendente por e-mail.
@@ -12,9 +12,11 @@ Projeto de portfólio para atendimento de chamados de TI, manutenção de equipa
 
 | Quem foi afetado | A atividade continua | A atividade parou |
 | --- | --- | --- |
-| Uma pessoa | Baixa | Alta |
-| Uma equipe | Baixa | Alta |
-| Toda a filial ou loja | Alta | Extrema |
+| Uma pessoa | Baixa (48 h) | Média (24 h) |
+| Uma equipe | Média (24 h) | Alta (12 h) |
+| Toda a filial ou loja | Alta (12 h) | Extrema (4 h) |
+
+O SLA de resolução usa horas corridas. O prazo conta da abertura ou da reabertura mais recente e a resolução do técnico encerra a contagem.
 
 Os chamados cadastrados antes das perguntas de impacto aparecem como **Sem dados** na fila e ficam depois dos chamados com prioridade calculada.
 

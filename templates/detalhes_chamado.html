@@ -25,7 +25,13 @@
     <section class="descricao">
         <h2>Descrição</h2>
         <p class="texto-livre">{{ chamado.descricao }}</p>
-        {% if demo and chamado.id == 1042 %}
+        {% if not demo and chamado.tem_foto %}
+            <figure class="foto-problema">
+                <a href="{{ url_for('foto_chamado', chamado_id=chamado.id) }}">
+                    <img src="{{ url_for('foto_chamado', chamado_id=chamado.id) }}" alt="Foto do problema anexada ao chamado">
+                </a>
+            </figure>
+        {% elif demo and chamado.id == 1042 %}
             <div class="anexos-salvos">
                 <div class="anexo-salvo">
                     <span class="arquivo-icone">{{ icone('arquivo') }}</span>
@@ -41,6 +47,16 @@
             <h2>Detalhes</h2>
             <dl class="metadados">
                 <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
+                {% if not demo %}
+                <div><dt>Prazo de resolução</dt>
+                    <dd>
+                        {% if chamado.sla_prazo %}
+                            <time datetime="{{ chamado.sla_prazo.isoformat() }}">{{ chamado.sla_prazo.strftime('%d/%m/%Y às %H:%M') }}</time>
+                            <br><small>{{ chamado.sla_horas }} h corridas{% if chamado.sla_situacao %} · {{ chamado.sla_situacao }}{% endif %}</small>
+                        {% else %}Sem dados de impacto{% endif %}
+                    </dd>
+                </div>
+                {% endif %}
                 {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) and chamado.email_contato %}
                     <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
                     {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}

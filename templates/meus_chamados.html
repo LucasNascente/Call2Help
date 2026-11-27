@@ -32,7 +32,7 @@
     <button class="botao filtro-mobile" type="button" data-alternar-filtros aria-expanded="false" aria-label="Mostrar filtros" aria-controls="opcoes-filtro">{{ icone('filtros') }}</button>
     <div class="opcoes-filtro" id="opcoes-filtro">
         {% if demo %}<label><span class="so-leitor">Status</span><select data-status><option value="">Todos os status</option>{% for s in ('Aberto','Em atendimento','Aguardando','Resolvido') %}<option>{{ s }}</option>{% endfor %}</select></label>{% endif %}
-        <label><span class="so-leitor">Prioridade</span><select data-prioridade><option value="">Prioridades</option>{% for p in ('Baixa','Alta','Extrema','Sem dados') %}<option>{{ p }}</option>{% endfor %}</select></label>
+        <label><span class="so-leitor">Prioridade</span><select data-prioridade><option value="">Prioridades</option>{% for p in ('Baixa','Média','Alta','Extrema','Sem dados') %}<option>{{ p }}</option>{% endfor %}</select></label>
     </div>
     {% endif %}
 </div>
@@ -48,7 +48,9 @@
     <td class="assunto"><a href="{{ url_for('inicio',visual='detalhe',id=c.id) if demo else url_for('detalhes_chamado',chamado_id=c.id) }}">{% if avancada %}<span class="numero">#{{ c.id }}</span> {% endif %}{{ c.titulo }}</a>{% if demo %}<small>Atualizado {{ c.tempo }}</small>{% elif operacional and c.responsavel %}<small>{{ c.responsavel }}</small>{% endif %}</td>
     {% if avancada %}
     <td class="col-status">{{ estado(c.status) }}{% if demo %}<small class="hora-mobile">Atualizado {{ c.tempo }}</small>{% endif %}</td>
-    <td class="col-prioridade">{{ grau(c.prioridade) }}</td>
+    <td class="col-prioridade">{{ grau(c.prioridade) }}
+        {% if not demo and c.sla_prazo %}<br><small>{{ c.sla_prazo.strftime('%d/%m às %H:%M') }}{% if c.sla_situacao %} · {{ c.sla_situacao }}{% endif %}</small>{% endif %}
+    </td>
     {% if not do_tecnico %}<td class="col-resp">
         {% if operacional %}{% set m=c.espera_minutos %}{{ 'Menos de 1 min' if m<1 else (m|string + ' min') if m<60 else ((m//60)|string + ' h ' + (m%60)|string + ' min') if m<1440 else ((m//1440)|string + ' d ' + ((m%1440)//60)|string + ' h') }}
         {% elif c.responsavel %}<span class="pessoa"><span class="avatar mini">{{ c.iniciais }}</span>{{ c.responsavel }}</span>{% else %}<span class="sem-dado">Não atribuído</span>{% endif %}

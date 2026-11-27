@@ -9,7 +9,7 @@
     <a class="voltar so-mobile" href="{{ voltar }}">{{ icone('esq') }}Chamados</a>
     <header class="cabecalho"><h1>Novo chamado</h1><p>Conte o que aconteceu para encontrarmos a solução.</p></header>
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
-    {% if demo %}<div class="formulario-previa">{% else %}<form method="post" action="{{ url_for('abrir_chamado') }}" data-validar data-form-chamado>{% endif %}
+    {% if demo %}<div class="formulario-previa">{% else %}<form method="post" action="{{ url_for('abrir_chamado') }}" enctype="multipart/form-data" data-validar data-form-chamado>{% endif %}
         <section class="grupo">
             <h2><span>Sobre o problema</span></h2>
             <div class="campo"><label for="titulo">Assunto <em>*</em></label>
@@ -22,9 +22,10 @@
             </div>
             {% endif %}
             <div class="campo">
-                <label for="local_atendimento">Local de atendimento (opcional)</label>
-                <input id="local_atendimento" name="local_atendimento" maxlength="200"
+                <label for="local_atendimento">Local de atendimento <em>*</em></label>
+                <input id="local_atendimento" name="local_atendimento" maxlength="200" required aria-describedby="erro-local_atendimento"
                        placeholder="Filial, loja ou endereço" value="{{ 'Loja Asa Norte' if demo else local_atendimento|default('') }}">
+                {{ erro_campo('local_atendimento') }}
             </div>
             <div class="campo"><label for="descricao">Descrição <em>*</em></label>
                 <textarea id="descricao" name="descricao" rows="4" required aria-describedby="erro-descricao" placeholder="Descreva o que aconteceu.">{{ 'A impressora está ligada, mas não aparece disponível nos computadores da sala.' if demo else descricao|default('') }}</textarea>{{ erro_campo('descricao') }}
@@ -40,8 +41,18 @@
                     <select id="atividade_continua" name="atividade_continua" required aria-describedby="erro-atividade_continua"><option value="">Selecione uma opção</option>{% for k,v in [('sim','Sim, consegue continuar'),('nao','Não, a atividade parou')] %}<option value="{{ k }}"{% if (demo and k=='nao') or request.form.get('atividade_continua')==k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>{{ erro_campo('atividade_continua') }}
                 </div>
             </div>
-            <p class="nota-prioridade">{{ icone('info') }}<span>{% if demo %}<strong>Exemplo de prioridade sugerida: alta.</strong>{% else %}A prioridade sugerida aparecerá nos detalhes após o envio.{% endif %}</span></p>
+            <p class="nota-prioridade">{{ icone('info') }}<span>{% if demo %}<strong>Exemplo de prioridade sugerida: alta.</strong>{% else %}A prioridade e o prazo de resolução serão calculados pelo impacto e pela continuidade da atividade.{% endif %}</span></p>
         </section>
+        {% if not demo %}
+        <section class="grupo">
+            <h2><span>Foto do problema (opcional)</span></h2>
+            <div class="campo">
+                <label for="foto_problema">Enviar imagem</label>
+                <input id="foto_problema" name="foto_problema" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ajuda-foto-problema">
+                <small id="ajuda-foto-problema">JPG, PNG ou WebP, até 3 MB.</small>
+            </div>
+        </section>
+        {% endif %}
         {% if demo %}
         <section class="grupo"><h2><span>Anexos</span></h2>
             <div class="zona-arquivos" data-exemplo-arquivos>

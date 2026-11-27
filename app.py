@@ -13,6 +13,7 @@ from psycopg.rows import dict_row
 from acesso import acesso
 from administracao import administracao
 from conversa import listar_historico, participantes_da_conversa
+from fotos import preparar_foto, resposta_foto
 from perfil import perfil as perfil_conta
 
 
@@ -30,6 +31,7 @@ PERFIS_POR_ROTA = {
     "meus_chamados": {"cliente"},
     "detalhes_chamado": {"cliente", "gestor", "tecnico"},
     "enviar_mensagem": {"cliente", "tecnico"},
+    "foto_chamado": {"cliente", "gestor", "tecnico"},
     "fila_chamados": {"gestor"},
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
@@ -79,20 +81,6 @@ def carregar_usuario_dos_chamados():
         return redirect(url_for("acesso.login"), code=303)
 
 
-# Calcula a prioridade a partir do impacto e da continuidade da atividade.
-def sugerir_prioridade(impacto, atividade_continua):
-    if impacto is None or atividade_continua is None:
-        return None
-
-    if impacto == "unidade" and not atividade_continua:
-        return "Extrema"
-
-    if impacto == "unidade" or not atividade_continua:
-        return "Alta"
-
-    return "Baixa"
-
-
 # Página inicial do Call2Help.
 @app.get("/")
 def inicio():
@@ -108,6 +96,7 @@ def abrir_chamado():
     erro = ""
 
     if request.method == "POST":
+        request.max_content_length = 3 * 1024 * 1024 + 65536
         titulo = request.form.get("titulo", "").strip()
         descricao = request.form.get("descricao", "").strip()
         local_atendimento = request.form.get("local_atendimento", "").strip()
@@ -116,13 +105,21 @@ def abrir_chamado():
 
         if not titulo or not descricao:
             erro = "Preencha o título e a descrição do chamado."
-        elif len(local_atendimento) > 200:
+        elif not 1 <= len(local_atendimento) <= 200:
             erro = "Informe um local de atendimento com até 200 caracteres."
         elif impacto not in ("pessoa", "equipe", "unidade"):
             erro = "Selecione quem foi afetado."
         elif resposta_atividade not in ("sim", "nao"):
             erro = "Informe se a atividade consegue continuar."
-        else:
+        foto = None
+        arquivo = request.files.get("foto_problema")
+        if not erro and arquivo and arquivo.filename:
+            try:
+                foto = preparar_foto(arquivo, tamanho=1280)
+            except ValueError as exc:
+                erro = str(exc)
+
+        if not erro:
             atividade_continua = resposta_atividade == "sim"
 
             try:
@@ -131,9 +128,9 @@ def abrir_chamado():
                         """
                         INSERT INTO chamados (
                             titulo, descricao, impacto, atividade_continua,
-                            autor_id, empresa_id, local_atendimento
+                            autor_id, empresa_id, local_atendimento, foto_problema
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                         RETURNING id
                         """,
                         (
@@ -143,7 +140,8 @@ def abrir_chamado():
                             atividade_continua,
                             g.usuario["id"],
                             g.usuario["empresa_id"],
-                            local_atendimento or None,
+                            local_atendimento,
+                            foto,
                         ),
                     )
                     chamado_id = resultado.fetchone()[0]
@@ -187,27 +185,49 @@ def meus_chamados():
     )
 
 
+# O detalhe e a foto usam a mesma regra de acesso ao chamado.
+ACESSO_CHAMADO = """
+    (%(perfil)s = 'gestor'
+     OR (%(perfil)s = 'cliente' AND c.empresa_id = %(empresa)s)
+     OR (%(perfil)s = 'tecnico' AND c.tecnico_id = %(usuario)s))
+"""
+
+
+def parametros_chamado(chamado_id):
+    return {"chamado": chamado_id, "perfil": g.usuario["perfil"],
+            "empresa": g.usuario["empresa_id"], "usuario": g.usuario["id"]}
+
+
+@app.get("/chamados/<int:chamado_id>/foto")
+def foto_chamado(chamado_id):
+    with psycopg.connect() as conexao:
+        foto = conexao.execute(
+            f"SELECT c.foto_problema FROM chamados c WHERE c.id=%(chamado)s AND {ACESSO_CHAMADO}",
+            parametros_chamado(chamado_id),
+        ).fetchone()
+    return resposta_foto(foto)
+
+
 # Clientes consultam a empresa, técnicos consultam suas atribuições e gestores consultam a fila.
 @app.get("/chamados/<int:chamado_id>")
 def detalhes_chamado(chamado_id):
     perfil = g.usuario["perfil"]
     with psycopg.connect(row_factory=dict_row) as conexao:
         chamado = conexao.execute(
-            """
+            f"""
             SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
-                   c.local_atendimento, e.nome AS empresa,
+                   c.local_atendimento, e.nome AS empresa, c.foto_problema IS NOT NULL AS tem_foto,
+                   s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                    c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
                    autor.email AS email_contato, autor.telefone AS telefone_contato
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
             LEFT JOIN empresas AS e ON e.id = c.empresa_id
             LEFT JOIN usuarios AS autor ON autor.id = c.autor_id
-            WHERE c.id = %s
-              AND (%s = 'gestor'
-                   OR (%s = 'cliente' AND c.empresa_id = %s)
-                   OR (%s = 'tecnico' AND c.tecnico_id = %s))
+            JOIN sla_chamados AS s ON s.id = c.id
+            WHERE c.id = %(chamado)s AND {ACESSO_CHAMADO}
             """,
-            (chamado_id, perfil, perfil, g.usuario["empresa_id"], perfil, g.usuario["id"]),
+            parametros_chamado(chamado_id),
         ).fetchone()
         if chamado is None:
             abort(404)
@@ -280,7 +300,7 @@ def detalhes_chamado(chamado_id):
         "detalhes_chamado.html",
         nome_projeto="Call2Help",
         chamado=chamado,
-        prioridade=sugerir_prioridade(chamado["impacto"], chamado["atividade_continua"]),
+        prioridade=chamado["prioridade"],
         tecnicos=tecnicos,
         token_atribuicao=token_atribuicao,
         relatorio=relatorio,
@@ -537,18 +557,14 @@ def meus_atendimentos():
     with psycopg.connect(row_factory=dict_row) as conexao:
         chamados = conexao.execute(
             """
-            SELECT id, titulo, status, impacto, atividade_continua
-            FROM chamados
-            WHERE tecnico_id = %s
-            ORDER BY id DESC
+            SELECT c.id, c.titulo, c.status, s.prioridade,
+                   s.prazo_local AS sla_prazo, s.situacao AS sla_situacao
+            FROM chamados c JOIN sla_chamados s ON s.id=c.id
+            WHERE c.tecnico_id = %s
+            ORDER BY c.id DESC
             """,
             (g.usuario["id"],),
         ).fetchall()
-
-    for chamado in chamados:
-        chamado["prioridade"] = sugerir_prioridade(
-            chamado["impacto"], chamado["atividade_continua"]
-        )
 
     return render_template(
         "meus_chamados.html",
@@ -564,27 +580,18 @@ def fila_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
         chamados = conexao.execute(
             """
-            SELECT c.id, c.titulo, c.status, c.impacto, c.atividade_continua,
+            SELECT c.id, c.titulo, c.status, s.prioridade,
+                   s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                    u.nome AS responsavel,
                    FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - c.criado_em)) / 60)
                        ::integer AS espera_minutos
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
+            JOIN sla_chamados s ON s.id=c.id
             WHERE c.status IN ('Aberto', 'Em atendimento')
-            ORDER BY c.criado_em ASC, c.id ASC
+            ORDER BY s.horas NULLS LAST, s.prazo, c.criado_em, c.id
             """,
         ).fetchall()
-
-    ordem_prioridade = {"Extrema": 0, "Alta": 1, "Baixa": 2, None: 3}
-
-    for chamado in chamados:
-        chamado["prioridade"] = sugerir_prioridade(
-            chamado["impacto"],
-            chamado["atividade_continua"],
-        )
-
-    # Entre chamados da mesma prioridade, mantém os mais antigos primeiro.
-    chamados.sort(key=lambda chamado: ordem_prioridade[chamado["prioridade"]])
 
     return render_template(
         "fila_chamados.html",

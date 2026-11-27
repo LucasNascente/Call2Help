@@ -1563,6 +1563,22 @@ details summary {
     margin-bottom:.6rem;
 }
 
+.senha-regras {
+    padding-inline-start:1.2rem;
+}
+
+.foto-problema {
+    margin:1rem 0 0;
+}
+
+.foto-problema img {
+    display:block;
+    max-width:100%;
+    max-height:28rem;
+    object-fit:contain;
+    border-radius:var(--raio);
+}
+
 .detalhe-atividades {
     grid-area:conversa;
     min-width:0;

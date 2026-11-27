@@ -4,7 +4,7 @@ from flask import Response, abort
 from PIL import Image, ImageOps
 
 
-def preparar_foto(arquivo):
+def preparar_foto(arquivo, *, tamanho=512):
     if not arquivo or not arquivo.filename:
         raise ValueError("Selecione uma foto.")
     dados = arquivo.stream.read(3 * 1024 * 1024 + 1)
@@ -14,7 +14,7 @@ def preparar_foto(arquivo):
         with Image.open(BytesIO(dados), formats=("JPEG", "PNG", "WEBP")) as imagem:
             if imagem.width * imagem.height > 16_000_000:
                 raise ValueError("Escolha uma imagem de até 16 megapixels.")
-            imagem.thumbnail((512, 512))
+            imagem.thumbnail((tamanho, tamanho))
             imagem = ImageOps.exif_transpose(imagem).convert("RGB")
             imagem.info.clear()
             saida = BytesIO()
