@@ -1,0 +1,267 @@
+/* Marca e navegação */
+.marca {
+    display:inline-flex;
+    align-items:center;
+    gap:.57rem;
+    text-decoration:none;
+    flex-shrink:0;
+    width:fit-content;
+    max-width:100%;
+}
+
+.marca .simbolo {
+    height:2.95rem;
+    width:auto;
+}
+
+.marca .nome {
+    width:7.75rem;
+    height:auto;
+}
+
+.nome-escuro,[data-theme=escuro] .nome-claro {
+    display:none;
+}
+
+[data-theme=escuro] .nome-escuro {
+    display:inline-block;
+}
+
+.tema {
+    display:inline-flex;
+    border:1px solid var(--linha);
+    border-radius:var(--raio);
+    padding:2px;
+    gap:1px;
+    background:var(--superficie);
+}
+
+.tema button {
+    display:grid;
+    place-items:center;
+    border:1px solid transparent;
+    border-radius:2px;
+    background:transparent;
+    color:var(--suave);
+    width:2.35rem;
+    height:2rem;
+}
+
+.tema button[aria-pressed=true] {
+    border-color:var(--acao);
+    background:var(--selecao);
+    color:var(--acao);
+}
+
+[data-theme=escuro] .tema button[aria-pressed=true] {
+    background:var(--acao);
+    color:var(--sobre-acao);
+}
+
+.tema .ico {
+    width:1.1rem;
+    height:1.1rem;
+}
+
+.lateral {
+    position:fixed;
+    inset:0 auto 0 0;
+    width:var(--lado);
+    display:flex;
+    flex-direction:column;
+    padding:0 .9rem;
+    background:var(--nav) var(--trama);
+    border-right:1px solid var(--linha);
+    z-index:2;
+}
+
+.lateral>.marca {
+    height:var(--topo);
+    margin:0 .54rem .9rem;
+}
+
+.menu {
+    display:grid;
+    gap:.35rem;
+}
+
+.menu a,.menu-inferior a {
+    color:var(--suave);
+    text-decoration:none;
+    display:flex;
+    align-items:center;
+    gap:.8rem;
+    font-weight:600;
+}
+
+.menu a {
+    position:relative;
+    padding:.7rem .85rem;
+    min-height:2.85rem;
+    border-radius:var(--raio);
+}
+
+.menu .ico {
+    width:1.24rem;
+    height:1.24rem;
+}
+
+.menu a:hover,.menu-inferior a:hover {
+    background:var(--secundaria);
+    color:var(--texto);
+}
+
+.menu a[aria-current=page] {
+    color:var(--acao);
+    background:var(--selecao);
+}
+
+.menu a[aria-current=page]::before {
+    content:"";
+    position:absolute;
+    inset:.55rem auto .55rem 0;
+    width:3px;
+    background:var(--acao);
+    border-radius:2px;
+}
+
+.conta-lateral,.pessoa,.remetente {
+    display:flex;
+    align-items:center;
+    gap:.65rem;
+    min-width:0;
+}
+
+.conta-lateral {
+    margin:auto .35rem 0;
+    padding:1.1rem 0;
+    border-top:1px solid var(--linha);
+    color:inherit;
+    text-decoration:none;
+}
+
+.conta-lateral:is(:hover,:focus-visible) strong {
+    color:var(--acao);
+    text-decoration:underline;
+}
+
+.conta-lateral>div,.pessoa>div {
+    min-width:0;
+}
+
+.conta-lateral strong,.conta-lateral small,.pessoa small {
+    display:block;
+    overflow-wrap:anywhere;
+}
+
+.avatar {
+    display:inline-grid;
+    place-items:center;
+    flex-shrink:0;
+    width:2.4rem;
+    height:2.4rem;
+    background:var(--avatar);
+    color:var(--avatar-tinta);
+    border-radius:50%;
+    font-size:.95rem;
+    font-weight:600;
+    text-decoration:none;
+}
+
+.avatar.mini {
+    width:1.8rem;
+    height:1.8rem;
+    font-size:.77rem;
+}
+
+.topo {
+    height:var(--topo);
+    margin-left:var(--lado);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    padding:0 clamp(1.4rem,3.9vw,3.8rem);
+    background:var(--fundo);
+    border-bottom:1px solid var(--linha);
+}
+
+.caminho,.acoes-topo {
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+}
+
+.caminho {
+    font-size:.98rem;
+    color:var(--suave);
+}
+
+.caminho i {
+    color:var(--campo);
+}
+
+.caminho strong {
+    color:var(--texto);
+}
+
+.acoes-topo {
+    gap:1.2rem;
+}
+
+.avatar-topo {
+    width:2.15rem;
+    height:2.15rem;
+    border:1px solid var(--linha);
+}
+
+.mobile-marca,.menu-inferior,.so-mobile,.texto-mob,.filtro-mobile,.hora-mobile {
+    display:none;
+}
+
+.main-portal {
+    margin-left:var(--lado);
+    max-width:calc(77rem + 2 * clamp(1.4rem,3.9vw,3.8rem));
+    padding:2.15rem clamp(1.4rem,3.9vw,3.8rem) 3.25rem;
+}
+
+.cabecalho {
+    margin-bottom:1.6rem;
+}
+
+.cabecalho p,.intro {
+    color:var(--suave);
+    margin-top:.45rem;
+    font-size:1.12rem;
+}
+
+.com-acao {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1.3rem;
+}
+
+.voltar {
+    display:inline-flex;
+    align-items:center;
+    gap:.25rem;
+    color:var(--suave);
+    font-size:.93rem;
+    text-decoration:none;
+    margin-bottom:.9rem;
+}
+
+.voltar.so-mobile {
+    display:none;
+}
+
+.voltar:hover {
+    color:var(--acao);
+}
+
+.voltar .ico {
+    width:.95rem;
+    height:.95rem;
+}
+

@@ -1,0 +1,33 @@
+/* Controles de navegação pelos esboços, independentes do portal real. */
+.barra-previa {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .5rem 1rem;
+    flex-wrap: wrap;
+    margin: -.5rem 0 1.3rem;
+    padding: .4rem 0 .65rem;
+    border-bottom: 1px solid var(--linha);
+    color: var(--suave);
+    font-size: .88rem;
+}
+.barra-previa > div { display: flex; gap: 1rem; align-items: baseline; }
+.estados-previa { position: relative; }
+.estados-previa summary { color: var(--acao); }
+.estados-previa nav {
+    position: absolute;
+    z-index: 4;
+    display: grid;
+    min-width: 10rem;
+    right: 0;
+    padding: .35rem;
+    background: var(--superficie);
+    border: 1px solid var(--campo);
+    border-radius: var(--raio);
+}
+.estados-previa nav a { padding: .35rem .55rem; }
+.exemplo-inativo:disabled { cursor: default; opacity: .72; }
+@media (max-width: 30rem) {
+    .estados-previa nav { left: 0; right: auto; }
+}
+

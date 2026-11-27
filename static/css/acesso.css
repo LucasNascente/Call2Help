@@ -1,0 +1,254 @@
+/* Acesso */
+.topo-publico {
+    height:5.35rem;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:1rem;
+    border-bottom:1px solid var(--linha);
+    padding:0 max(5vw,calc((100% - 77rem)/2));
+    background:var(--fundo);
+}
+
+.topo-publico .marca .simbolo {
+    height:2.8rem;
+}
+
+.main-publico {
+    max-width:80rem;
+    margin:auto;
+    padding:clamp(2rem,5.7vh,4.4rem) clamp(1.15rem,5vw,4.7rem);
+}
+
+.entrada {
+    display:grid;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    max-width:67rem;
+    margin-inline:auto;
+    padding:.6rem;
+    border:1px solid var(--linha);
+    border-radius:1.25rem;
+    background:var(--superficie);
+    box-shadow:0 1rem 2.8rem color-mix(in srgb,var(--texto) 9%,transparent);
+}
+
+.entrada-visual {
+    display:grid;
+    grid-template-rows:1fr auto;
+    align-items:center;
+    justify-items:center;
+    min-height:34rem;
+    padding:clamp(1.55rem,3.8vw,3rem);
+    border:1px solid var(--portal-borda-marca);
+    border-radius:.8rem;
+    background:var(--portal-faixa);
+}
+
+.entrada-arte {
+    width:min(72%,15.5rem);
+}
+
+.entrada-apresentacao {
+    text-align:center;
+}
+
+.entrada-apresentacao h2 {
+    font-size:clamp(2rem,3.3vw,3.25rem);
+    line-height:1.08;
+    letter-spacing:-.05em;
+}
+
+.auth-conteudo h1::before {
+    content:"";
+    display:block;
+    width:2.4rem;
+    height:.2rem;
+    margin-bottom:1rem;
+    border-radius:1rem;
+    background:var(--marca);
+}
+
+.entrada-apresentacao p {
+    margin:.75rem auto 0;
+    max-width:24rem;
+    color:var(--suave);
+}
+
+.entrada-form {
+    align-self:center;
+    min-width:0;
+    padding:clamp(1.45rem,4vw,3.3rem);
+}
+
+.auth-conteudo {
+    max-width:25rem;
+    margin-inline:auto;
+}
+
+.auth-conteudo h1 {
+    font-size:clamp(2.55rem,4.7vw,4.05rem);
+}
+
+.auth-conteudo .intro {
+    margin:.55rem 0 1.65rem;
+}
+
+.auth-conteudo .aviso {
+    margin:0 0 1rem;
+}
+
+.auth-conteudo .botao.primario {
+    justify-content:space-between;
+    margin-top:.25rem;
+    min-height:3rem;
+    border-radius:.6rem;
+}
+
+.entrada-esqueceu {
+    justify-self:end;
+    margin-top:-.5rem;
+    font-size:.95rem;
+}
+
+.caixa-mensagens {
+    position:relative;
+    border:1px solid var(--linha);
+    text-decoration:none;
+}
+
+.caixa-mensagens[aria-current=page] {
+    color:var(--acao);
+    background:var(--selecao);
+}
+
+.caixa-recuperacoes {
+    margin-top:1.2rem;
+}
+
+.mensagens-contador {
+    position:absolute;
+    inset-block-start:-.35rem;
+    inset-inline-end:-.35rem;
+    min-width:1.05rem;
+    padding:0 .22rem;
+    border-radius:1rem;
+    background:var(--acao);
+    color:var(--sobre-acao);
+    font-size:.73rem;
+    line-height:1.25rem;
+    text-align:center;
+    font-weight:700;
+}
+
+.entrada-acessos {
+    margin-top:1.45rem;
+    padding-top:.55rem;
+    border-top:1px solid var(--linha);
+}
+
+.entrada-acessos a {
+    display:grid;
+    grid-template-columns:2.05rem minmax(0,1fr) auto;
+    align-items:center;
+    gap:.58rem;
+    padding:.42rem .28rem;
+    border-radius:.5rem;
+    color:var(--texto);
+    font-weight:600;
+    text-decoration:none;
+}
+
+.entrada-acessos a:is(:hover,:focus-visible) {
+    background:var(--secundaria);
+}
+
+.entrada-acesso-icone {
+    display:grid;
+    place-items:center;
+    height:2.05rem;
+    border-radius:.5rem;
+    color:var(--acao);
+    background:var(--selecao);
+}
+
+.entrada-acessos a > .ico {
+    width:.9rem;
+    color:var(--acao);
+}
+
+.senha-wrap {
+    position:relative;
+}
+
+.senha-wrap input {
+    padding-right:2.75rem;
+}
+
+.olho {
+    position:absolute;
+    right:.26rem;
+    top:50%;
+    transform:translateY(-50%);
+}
+
+.olho .ico+ .ico,.olho[aria-pressed=true] .ico:first-child {
+    display:none;
+}
+
+.olho[aria-pressed=true] .ico+ .ico {
+    display:block;
+}
+
+.auth-pagina {
+    max-width:31rem;
+    margin:1rem auto 2rem;
+}
+
+.junto {
+    margin-top:-.8rem;
+}
+
+.auth-pagina .confirmacao {
+    padding:2rem 0;
+}
+
+.cartao {
+    background:var(--superficie);
+    border:1px solid var(--linha);
+    border-radius:var(--raio);
+    padding:1.35rem;
+}
+
+.leitura {
+    max-width:42rem;
+}
+
+.perfil-cartao {
+    display:grid;
+    gap:1.45rem;
+}
+
+.perfil-nome>.avatar {
+    height:3.15rem;
+    width:3.15rem;
+    font-size:1.12rem;
+}
+
+.convite-link {
+    margin-bottom:1.35rem;
+}
+
+.convite-link h2 {
+    margin-bottom:.45rem;
+}
+
+.convite-link label {
+    font-weight:400;
+    color:var(--suave);
+}
+
+.convite-link .horizontal {
+    margin-top:.65rem;
+    flex-wrap:nowrap;
+}
+

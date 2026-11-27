@@ -1,0 +1,328 @@
+@media(max-width:65rem) and (min-width:48.01rem) {
+    :root {
+        --lado:12.2rem;
+    }
+    .lateral {
+        padding:0 .55rem;
+    }
+    .main-portal {
+        padding-left:1.45rem;
+        padding-right:1.45rem;
+    }
+    .topo {
+        padding:0 1.45rem;
+    }
+    .tabela-chamados td,.tabela-chamados th {
+        padding:.6rem;
+    }
+    .tabela-chamados th:first-child {
+        width:38%;
+    }
+    .detalhe {
+        gap:1.3rem;
+    }
+    .detalhe-lado {
+        padding-left:1rem;
+    }
+    .pedido,.pedido-cab {
+        grid-template-columns:minmax(0,1.15fr) minmax(7rem,1fr) auto;
+        gap:.55rem;
+    }
+    .pedido .horizontal {
+        flex-direction:column;
+        align-items:stretch;
+    }
+}
+
+@media(max-width:48rem) {
+    html {
+        scroll-padding-bottom:6rem;
+    }
+    :root {
+        --topo:4.15rem;
+    }
+    .lateral,.caminho,.avatar-topo,.acao-desktop,.resumo-lista,.texto-desk {
+        display:none;
+    }
+    .topo,.topo-publico {
+        height:var(--topo);
+        margin:0;
+        padding:0 1.1rem;
+    }
+    .mobile-marca,.texto-mob {
+        display:block;
+    }
+    .marca .simbolo,.topo-publico .marca .simbolo {
+        height:2.5rem;
+    }
+    .marca .nome {
+        width:6.65rem;
+    }
+    .tema button {
+        width:2.15rem;
+        height:1.95rem;
+    }
+    .main-portal {
+        padding:1.35rem 1.1rem calc(5.7rem + env(safe-area-inset-bottom));
+        margin:0;
+    }
+    .main-publico {
+        padding:1.5rem 1.1rem 2.4rem;
+    }
+    .menu-inferior {
+        position:fixed;
+        z-index:3;
+        inset:auto 0 0;
+        display:flex;
+        align-items:stretch;
+        justify-content:space-around;
+        padding:0 .35rem env(safe-area-inset-bottom);
+        background:var(--nav);
+        border-top:1px solid var(--linha);
+    }
+    .menu-inferior a {
+        min-width:0;
+        flex:1;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:.15rem;
+        min-height:3.8rem;
+        padding:.4rem .12rem;
+        font-size:.86rem;
+        line-height:1.18;
+        text-align:center;
+    }
+    .menu-inferior .ico {
+        height:1.28rem;
+        width:1.28rem;
+    }
+    .menu-inferior a[aria-current=page] {
+        color:var(--acao);
+    }
+    .portal input,.portal textarea,.portal select {
+        scroll-margin-bottom:7rem;
+    }
+    .entrada {
+        grid-template-columns:minmax(0,1fr);
+        max-width:31rem;
+        padding:0;
+    }
+    .entrada-visual {
+        display:none;
+    }
+    .entrada-form {
+        padding:clamp(1.25rem,5vw,2.2rem);
+    }
+    .auth-pagina {
+        max-width:28rem;
+    }
+    .cabecalho {
+        margin-bottom:1.1rem;
+    }
+    .cabecalho p,.intro {
+        font-size:1.04rem;
+    }
+    .voltar.so-mobile {
+        display:inline-flex;
+    }
+    .abas {
+        gap:1.2rem;
+        margin-bottom:.85rem;
+    }
+    .abas a {
+        font-size:1rem;
+    }
+    .filtros {
+        gap:.45rem;
+    }
+    .filtros .busca {
+        flex:1 1 7rem;
+    }
+    .filtro-mobile:not([hidden]) {
+        display:inline-flex;
+        position:relative;
+        padding:0;
+        width:2.7rem;
+    }
+    .filtro-marcado {
+        position:absolute;
+        top:.3rem;
+        right:.3rem;
+        width:.45rem;
+        height:.45rem;
+        border-radius:50%;
+        background:var(--acao);
+    }
+    .opcoes-filtro {
+        flex:1 1 100%;
+        flex-wrap:wrap;
+    }
+    .opcoes-filtro label {
+        flex:1 1 7rem;
+    }
+    .filtros.enhanced:not(.aberto-filtros) .opcoes-filtro {
+        display:none;
+    }
+    .tabela-chamados {
+        border:0;
+        background:none;
+    }
+    .tabela-chamados table,.tabela-chamados tbody {
+        display:block;
+        width:100%;
+    }
+    .tabela-chamados thead,.tabela-chamados .col-prioridade,.tabela-chamados .col-resp,.assunto small,.assunto .numero {
+        display:none;
+    }
+    .tabela-chamados tbody tr {
+        position:relative;
+        display:block;
+        width:100%;
+        padding:.85rem 1.35rem .9rem 0;
+        border-bottom:1px solid var(--linha);
+    }
+    .tabela-chamados tbody tr:first-child {
+        border-top:1px solid var(--linha);
+    }
+    .tabela-chamados tbody tr::after {
+        content:"";
+        position:absolute;
+        right:.3rem;
+        top:50%;
+        width:.43rem;
+        height:.43rem;
+        transform:translateY(-50%) rotate(-45deg);
+        border-right:1.5px solid var(--suave);
+        border-bottom:1.5px solid var(--suave);
+        pointer-events:none;
+    }
+    .tabela-chamados td {
+        padding:0;
+        border:0;
+        display:block;
+    }
+    .assunto a {
+        display:block;
+        line-height:1.28;
+        font-size:1.13rem;
+    }
+    .assunto a::after {
+        content:"";
+        position:absolute;
+        inset:0;
+    }
+    .tabela-chamados .col-status {
+        display:flex;
+        align-items:center;
+        flex-wrap:wrap;
+        gap:.5rem;
+        margin-top:.34rem;
+    }
+    .hora-mobile {
+        display:inline;
+        font-size:.85rem;
+    }
+    .paginacao {
+        margin-top:.8rem;
+    }
+    .dupla {
+        grid-template-columns:1fr;
+        gap:.75rem;
+    }
+    .form-acoes {
+        align-items:stretch;
+        flex-direction:column;
+        gap:.7rem;
+    }
+    .form-acoes .horizontal {
+        display:grid;
+        grid-template-columns:auto 1fr;
+    }
+    .form-acoes .primario {
+        min-width:0;
+    }
+    .arquivos .camera:not([hidden]) {
+        display:inline-flex;
+        margin-top:.45rem;
+    }
+    .grupo {
+        margin-bottom:1.2rem;
+    }
+    .detalhe {
+        grid-template-columns:minmax(0,1fr);
+        grid-template-areas:"lado" "descricao" "conversa";
+        gap:1.25rem;
+    }
+    .detalhe-lado {
+        border-left:0;
+        border-block:1px solid var(--linha);
+        padding:.85rem 0;
+        gap:.8rem;
+    }
+    .detalhe-lado .metadados {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        column-gap:1rem;
+    }
+    .detalhe-lado .metadados>div {
+        display:block;
+        padding:.3rem 0;
+    }
+    .detalhe-lado .metadados dt {
+        font-size:.9rem;
+        color:var(--suave);
+    }
+    .detalhe-cab {
+        margin-bottom:1rem;
+    }
+    .dados-abertura {
+        gap:.45rem;
+        font-size:.89rem;
+    }
+    .pedido-cab {
+        display:none;
+    }
+    .pedido {
+        display:flex;
+        flex-direction:column;
+        align-items:stretch;
+        gap:.75rem;
+    }
+    .pedido:first-of-type {
+        border-top:0;
+    }
+    .pedido .horizontal {
+        justify-content:flex-start;
+    }
+    .resultado {
+        margin:.5rem auto;
+    }
+}
+
+@media(max-width:23rem) {
+    .main-portal,.main-publico {
+        padding-left:.85rem;
+        padding-right:.85rem;
+    }
+    .abas {
+        gap:.75rem;
+    }
+    .abas a {
+        font-size:.96rem;
+    }
+    .tabela-chamados .col-status {
+        gap:.35rem;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after {
+        animation-duration:.01ms!important;
+        animation-iteration-count:1!important;
+        transition-duration:.01ms!important;
+        scroll-behavior:auto!important;
+    }
+}
+
+

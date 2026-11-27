@@ -59,7 +59,13 @@
     <title>{% block titulo %}Portal de atendimento{% endblock %} · Call2Help</title>
     <link rel="icon" href="{{ url_for('static', filename='img/simbolo.png') }}" type="image/png">
     <script src="{{ url_for('static', filename='js/tema.js') }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/navegacao.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/acesso.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chamados.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsivo.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/previa.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
     <script defer src="{{ url_for('static', filename='js/portal.js') }}"></script>
 </head>
 <body class="{{ 'acesso' if publica else 'portal' }}">
