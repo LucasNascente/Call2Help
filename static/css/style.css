@@ -981,6 +981,23 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true] {
     min-height:2.65rem;
 }
 
+.cabecalho-contas {
+    flex-wrap:wrap;
+    gap:.65rem 1.3rem;
+}
+
+.filtros.filtros-contas {
+    align-items:flex-end;
+}
+
+.filtros-contas .campo:first-child {
+    flex:0 1 20rem;
+}
+
+.filtros.filtros-contas .botao {
+    min-height:2.8rem;
+}
+
 .limpar {
     font-size:.93rem;
 }

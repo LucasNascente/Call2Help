@@ -4,13 +4,13 @@
 {% block titulo %}{{ titulo_lista }}{% endblock %}
 {% block caminho %}{{ titulo_lista }}{% endblock %}
 {% block conteudo %}
-<header class="cabecalho">
+<header class="cabecalho com-acao cabecalho-contas">
     <h1>{{ titulo_lista }}</h1>
     {% if not clientes %}
     <a class="botao primario" href="{{ url_for('administracao.nova_conta') }}">Cadastrar membro da equipe</a>
     {% endif %}
 </header>
-<form class="filtros horizontal" method="get">
+<form class="filtros filtros-contas" method="get">
     <label class="campo">
         {{ 'Buscar por nome, e-mail ou empresa' if clientes else 'Buscar por nome ou e-mail' }}
         <input type="search" name="q" value="{{ busca }}">
