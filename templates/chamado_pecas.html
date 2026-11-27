@@ -5,7 +5,7 @@
 <a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">Voltar ao chamado #{{ chamado.id }}</a>
 <header class="cabecalho"><h1>Peças do chamado</h1><p>{{ chamado.titulo }} · {{ chamado.equipamento or 'Sem equipamento vinculado' }}</p></header>
 <div class="leitura pilha">
-    {% if chamado.status == 'Em atendimento' and pecas %}
+    {% if not g.pecas_gestor and chamado.status == 'Em atendimento' and pecas %}
     <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
         <h2>Retirar peça</h2>
         <label class="campo">Peça<select name="pn" required>
@@ -21,7 +21,7 @@
         <div class="pilha">
             <strong>{{ r.pn }} · {{ r.nome }} · {{ r.quantidade }} un.</strong>
             <span>{{ r.destino or 'Retirada' }} · {{ r.responsavel }}{% if r.equipamento %} · {{ r.equipamento }}{% endif %}</span>
-            {% if not r.destino %}
+            {% if not g.pecas_gestor and not r.destino %}
             <form class="horizontal" method="post">{{ token() }}
                 <input type="hidden" name="retirada_id" value="{{ r.id }}">
                 {% if chamado.equipamento_id and chamado.status == 'Em atendimento' %}<button class="botao" name="acao" value="instalar">Registrar instalação</button>{% endif %}

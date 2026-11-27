@@ -39,6 +39,7 @@ PERFIS_POR_ROTA = {
     "baixar_anexo_mensagem": {"cliente", "tecnico", "gestor"},
     "foto_chamado": {"cliente", "gestor", "tecnico"},
     "fila_chamados": {"gestor"},
+    "equipe_gestor": {"gestor"},
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
     "resolver_chamado": {"tecnico"},
@@ -675,6 +676,21 @@ def meus_atendimentos():
         chamados=chamados,
         atendimentos=True,
     )
+
+
+# O gestor consulta as funções da equipe operacional.
+@app.get("/equipe")
+def equipe_gestor():
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        membros = conexao.execute(
+            """
+            SELECT nome, perfil, nivel_tecnico, especialidades
+            FROM usuarios WHERE perfil IN ('gestor', 'tecnico', 'logistica')
+            ORDER BY CASE perfil WHEN 'gestor' THEN 1 WHEN 'tecnico' THEN 2 ELSE 3 END,
+                     nome, id
+            """
+        ).fetchall()
+    return render_template("equipe_gestor.html", membros=membros)
 
 
 # Exibe os chamados em aberto e em atendimento para o gestor.

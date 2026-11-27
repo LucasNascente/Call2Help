@@ -26,8 +26,8 @@
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif gestor %}
         {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
+                        ('equipe_gestor',url_for('equipe_gestor'),'participantes','Equipe'),
                         ('campo.equipamentos',url_for('campo.equipamentos'),'local','Equipamentos'),
-                        ('logistica.estoque',url_for('logistica.estoque'),'arquivo','Estoque'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif logistica %}
         {% set itens = [('logistica.estoque',url_for('logistica.estoque'),'arquivo','Estoque'),

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Equipe{% endblock %}{% block caminho %}Equipe{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Equipe</h1></header>
+<div class="pedidos">
+    <div class="pedido-cab"><span>Nome</span><span>Função</span><span>Especialidades</span></div>
+    {% for membro in membros %}
+    <div class="pedido">
+        <div class="pessoa">
+            <span class="avatar" aria-hidden="true">{{ membro.nome[:1]|upper }}</span>
+            <strong>{{ membro.nome }}</strong>
+        </div>
+        <span>
+            {% if membro.perfil == 'tecnico' %}Técnico · N{{ membro.nivel_tecnico }}
+            {% elif membro.perfil == 'gestor' %}Gestor de chamados
+            {% else %}Logística{% endif %}
+        </span>
+        <span>{% if membro.perfil == 'tecnico' %}{{ membro.especialidades or 'A definir' }}{% endif %}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

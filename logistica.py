@@ -13,7 +13,12 @@ logistica = Blueprint("logistica", __name__)
 @logistica.before_request
 def conferir_acesso():
     usuario, papel = identidade()
-    perfis = {"gestor", "logistica"} if request.endpoint == "logistica.estoque" else {"gestor", "tecnico"}
+    if request.endpoint == "logistica.estoque":
+        perfis = {"logistica"}
+    elif request.method == "POST":
+        perfis = {"tecnico"}
+    else:
+        perfis = {"gestor", "tecnico"}
     if papel not in perfis:
         abort(403)
     with psycopg.connect() as db:
@@ -21,7 +26,7 @@ def conferir_acesso():
             abort(403)
     g.pecas_usuario = usuario
     g.pecas_gestor = papel == "gestor"
-    if "token_pecas" not in session:
+    if papel != "gestor" and "token_pecas" not in session:
         session["token_pecas"] = token_urlsafe(32)
     if request.method == "POST":
         recebido = request.form.get("token_pecas", "")
@@ -149,7 +154,9 @@ def chamado_pecas(chamado_id):
             flash("Movimentação de peça registrada.")
             return redirect(url_for("logistica.chamado_pecas", chamado_id=chamado_id), code=303)
 
-        pecas = db.execute("SELECT pn,nome,estoque FROM pecas WHERE estoque>0 ORDER BY pn").fetchall()
+        pecas = []
+        if not g.pecas_gestor:
+            pecas = db.execute("SELECT pn,nome,estoque FROM pecas WHERE estoque>0 ORDER BY pn").fetchall()
         retiradas = db.execute(
             """SELECT r.id, r.quantidade, r.destino, p.pn, p.nome,
                       u.nome AS responsavel, e.nome AS equipamento
