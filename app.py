@@ -341,6 +341,12 @@ def detalhes_chamado(chamado_id):
                     session["token_atribuicao"] = token_urlsafe(32)
                 token_atribuicao = session["token_atribuicao"]
 
+    atribuicao = {}
+    if perfil == "gestor" and request.method == "GET":
+        tentativa = session.get("erro_atribuicao", {})
+        if tentativa.get("chamado_id") == chamado_id:
+            atribuicao = session.pop("erro_atribuicao")
+
     voltar_por_perfil = {
         "cliente": ("meus_chamados", "Chamados"),
         "gestor": ("fila_chamados", "Fila de chamados"),
@@ -354,6 +360,7 @@ def detalhes_chamado(chamado_id):
         prioridade=chamado["prioridade"],
         tecnicos=tecnicos,
         token_atribuicao=token_atribuicao,
+        atribuicao=atribuicao,
         relatorio=relatorio,
         historico=historico,
         visualizacoes=visualizacoes,
@@ -632,16 +639,21 @@ def atribuir_chamado(chamado_id):
     tecnico_id = request.form.get("tecnico_id", type=int)
     escalonar = request.form.get("acao") == "escalonar"
     motivo = request.form.get("motivo_escalonamento", "").strip() if escalonar else None
-    if escalonar and not 1 <= len(motivo) <= 500:
-        abort(400, description="Informe por que o chamado precisa de um nível superior.")
+
+    def corrigir_atribuicao(campo, mensagem, tecnico_selecionado):
+        session["erro_atribuicao"] = {
+            "chamado_id": chamado_id,
+            "tecnico_id": tecnico_selecionado,
+            "motivo": (motivo or "")[:500],
+            "erros": {campo: mensagem},
+        }
+        return redirect(url_for("detalhes_chamado", chamado_id=chamado_id, _anchor="form-atribuicao"), code=303)
+
     with psycopg.connect() as conexao:
         tecnico = conexao.execute(
             "SELECT nivel_tecnico FROM usuarios WHERE id = %s AND perfil = 'tecnico' FOR SHARE",
             (tecnico_id,),
         ).fetchone()
-        if tecnico is None:
-            abort(400, description="Selecione um técnico cadastrado.")
-
         chamado = conexao.execute(
             """SELECT c.status, c.tecnico_id, c.nivel_exigido, coalesce(u.nivel_tecnico, 1)
                FROM chamados c LEFT JOIN usuarios u ON u.id=c.tecnico_id
@@ -654,13 +666,24 @@ def atribuir_chamado(chamado_id):
         if status not in ("Aberto", "Em atendimento"):
             abort(409, description="Este chamado está fora da fila de atendimento.")
 
+        if tecnico is None:
+            return corrigir_atribuicao("tecnico_id", "Selecione um técnico cadastrado.", None)
+
         nivel_destino = tecnico[0]
         if escalonar:
+            if not motivo:
+                return corrigir_atribuicao(
+                    "motivo_escalonamento", "Informe por que o chamado precisa de um nível superior.", tecnico_id
+                )
+            if len(motivo) > 500:
+                return corrigir_atribuicao("motivo_escalonamento", "Use até 500 caracteres.", tecnico_id)
             if tecnico_atual is None or nivel_destino <= max(nivel_atual, nivel_exigido):
-                abort(400, description="Selecione um técnico de nível superior ao atual.")
+                return corrigir_atribuicao("tecnico_id", "Selecione um técnico de nível superior ao atual.", tecnico_id)
             nivel_exigido = nivel_destino
         elif nivel_destino < nivel_exigido:
-            abort(400, description=f"O chamado exige um técnico de nível N{nivel_exigido} ou superior.")
+            return corrigir_atribuicao(
+                "tecnico_id", f"O chamado exige um técnico de nível N{nivel_exigido} ou superior.", tecnico_id
+            )
 
         if tecnico_atual != tecnico_id or status != "Em atendimento":
             conexao.execute(

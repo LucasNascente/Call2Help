@@ -142,6 +142,15 @@
             });
             field.addEventListener('input', () => errorFor(field, ''));
         });
+        if (form.hasAttribute('data-form-atribuicao')) {
+            const motivo = form.elements.motivo_escalonamento;
+            form.addEventListener('submit', event => {
+                if (event.submitter?.value !== 'escalonar' || motivo.value.trim()) return;
+                event.preventDefault();
+                errorFor(motivo, 'Informe por que o chamado precisa de um nível superior.');
+                motivo.focus();
+            });
+        }
         if (form.hasAttribute('data-form-chamado')) {
             const button = find('button[type=submit]', form);
             form.addEventListener('submit', () => { button.disabled = true; button.textContent = 'Enviando…'; });

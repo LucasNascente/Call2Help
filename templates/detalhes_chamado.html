@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from 'componentes.html' import icone, estado, prioridade as grau %}
+{% from 'componentes.html' import icone, estado, prioridade as grau, erro_campo %}
 
 {% set demo = visual|default(false) %}
 {% set voltar = url_for('inicio', visual='lista', aba='compartilhados' if chamado.convidado else 'meus') if demo else url_for(rota_voltar) %}
@@ -225,30 +225,39 @@
         {% endif %}
 
         {% if tecnicos|default([]) %}
+            {% set dados_atribuicao = atribuicao|default({}) %}
+            {% set erros_atribuicao = dados_atribuicao.get('erros', {}) %}
+            {% set tecnico_selecionado = dados_atribuicao.get('tecnico_id', chamado.tecnico_id) %}
             <section>
                 <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
-                <form class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}">
+                <form id="form-atribuicao" class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}" data-validar data-form-atribuicao>
                     {{ campo_csrf() }}
                     <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
                     <div class="campo">
                         <label for="tecnico_id">Técnico responsável</label>
-                        <select id="tecnico_id" name="tecnico_id" required>
+                        <select id="tecnico_id" name="tecnico_id" required aria-describedby="erro-tecnico_id"{% if erros_atribuicao.get('tecnico_id') %} aria-invalid="true"{% endif %}>
                             <option value="">Selecione um técnico</option>
                             {% for tecnico in tecnicos %}
-                                <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
+                                <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == tecnico_selecionado %} selected{% endif %}>
                                     N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento)
                                 </option>
                             {% endfor %}
                         </select>
+                        {{ erro_campo('tecnico_id', erros_atribuicao) }}
                     </div>
                     <button class="botao primario" type="submit">
                         {{ 'Redistribuir' if chamado.tecnico_id else 'Atribuir' }}
                     </button>
                     {% if chamado.tecnico_id and chamado.nivel_responsavel < 3 %}
-                    <label class="campo">Motivo do escalonamento
-                        <input name="motivo_escalonamento" maxlength="500" placeholder="Preencha para encaminhar a um nível superior">
-                    </label>
-                    <button class="botao" name="acao" value="escalonar">Escalonar para o técnico selecionado</button>
+                    <div class="campo">
+                        <label for="motivo_escalonamento">Motivo do escalonamento</label>
+                        <input id="motivo_escalonamento" name="motivo_escalonamento" maxlength="500"
+                               value="{{ dados_atribuicao.get('motivo', '') }}"
+                               placeholder="Preencha para encaminhar a um nível superior"
+                               aria-describedby="erro-motivo_escalonamento"{% if erros_atribuicao.get('motivo_escalonamento') %} aria-invalid="true"{% endif %}>
+                        {{ erro_campo('motivo_escalonamento', erros_atribuicao) }}
+                    </div>
+                    <button class="botao" type="submit" name="acao" value="escalonar">Escalonar para o técnico selecionado</button>
                     {% endif %}
                 </form>
             </section>
