@@ -784,6 +784,42 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true] {
     border-radius:.6rem;
 }
 
+.entrada-esqueceu {
+    justify-self:end;
+    margin-top:-.5rem;
+    font-size:.95rem;
+}
+
+.caixa-mensagens {
+    position:relative;
+    border:1px solid var(--linha);
+    text-decoration:none;
+}
+
+.caixa-mensagens[aria-current=page] {
+    color:var(--acao);
+    background:var(--selecao);
+}
+
+.caixa-recuperacoes {
+    margin-top:1.2rem;
+}
+
+.mensagens-contador {
+    position:absolute;
+    inset-block-start:-.35rem;
+    inset-inline-end:-.35rem;
+    min-width:1.05rem;
+    padding:0 .22rem;
+    border-radius:1rem;
+    background:var(--acao);
+    color:var(--sobre-acao);
+    font-size:.73rem;
+    line-height:1.25rem;
+    text-align:center;
+    font-weight:700;
+}
+
 .entrada-acessos {
     margin-top:1.45rem;
     padding-top:.55rem;

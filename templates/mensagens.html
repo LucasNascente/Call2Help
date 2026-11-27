@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "componentes.html" import vazio %}
+{% block titulo %}Caixa de mensagens{% endblock %}
+{% block caminho %}Caixa de mensagens{% endblock %}
+{% block conteudo %}
+<header class="cabecalho com-acao">
+    <h1>Caixa de mensagens</h1>
+    {% if notificacoes|selectattr('nova')|list %}
+    <form method="post">
+        <input type="hidden" name="token_recuperacao" value="{{ session.token_caixa_mensagens }}">
+        <button class="botao">Marcar tudo como lido</button>
+    </form>
+    {% endif %}
+</header>
+{% if notificacoes %}
+<section class="cartao perfil-cartao" aria-label="Notificações recentes">
+    <ul class="painel-lista">
+        {% for item in notificacoes %}
+        <li>
+            <a href="{{ item.url }}">{{ item.titulo }}</a>
+            {% if item.nova %}<span class="estado aberto">Nova</span>{% endif %}
+            <time datetime="{{ item.quando.isoformat() }}">{{ item.horario.strftime('%d/%m/%Y às %H:%M') }}</time>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% else %}
+    {{ vazio('mensagem', 'Nenhuma notificação', 'As novidades da sua conta aparecem aqui.') }}
+{% endif %}
+{% if pedidos %}
+<section class="caixa-recuperacoes pilha" aria-label="Solicitações de recuperação de senha">
+<h2>Recuperação de senha</h2>
+<div class="pedidos">
+    <div class="pedido-cab"><span>Conta</span><span>Situação</span><span>Ação</span></div>
+    {% for pedido in pedidos %}
+    <article class="pedido" id="recuperacao-{{ pedido.id }}">
+        <div><strong>{{ pedido.nome }}</strong><br><small>{{ pedido.email }}</small><br><small>{{ pedido.horario.strftime('%d/%m/%Y às %H:%M') }}</small></div>
+        <span>{{ pedido.situacao }}</span>
+        <form class="horizontal" method="post" action="{{ url_for('recuperacao.gerar_link', pedido_id=pedido.id) }}">
+            <input type="hidden" name="token_recuperacao" value="{{ session.token_caixa_mensagens }}">
+            <button class="botao pequeno" type="submit">{{ 'Gerar link' if pedido.situacao == 'Aguardando link' else 'Gerar novo link' }}</button>
+        </form>
+    </article>
+    {% endfor %}
+</div>
+</section>
+{% endif %}
+{% endblock %}

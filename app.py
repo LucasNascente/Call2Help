@@ -18,11 +18,13 @@ from perfil import perfil as perfil_conta
 from campo import campo
 from logistica import logistica
 from painel import painel
+from recuperacao import recuperacao
 
 
 load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.register_blueprint(recuperacao)
 app.register_blueprint(acesso)
 app.register_blueprint(administracao)
 app.register_blueprint(perfil_conta)

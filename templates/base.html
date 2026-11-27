@@ -6,7 +6,7 @@
 {% set tecnico = session.get('tecnico_id') %}
 {% set logistica = session.get('logistica_id') %}
 {% set rota = request.endpoint %}
-{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha') or (not (cliente or admin or gestor or tecnico or logistica) and rota in ('inicio','acesso.login'))) %}
+{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha','recuperacao.solicitar','recuperacao.redefinir') or (not (cliente or admin or gestor or tecnico or logistica) and rota in ('inicio','acesso.login'))) %}
 {% set pessoa = avatar_da_sessao() if not visual and not publica else none %}
 {% set foto_atual = url_for('perfil.foto') if pessoa and pessoa.tem_foto else none %}
 {% if visual %}
@@ -79,7 +79,19 @@
     <header class="topo">
         <div class="mobile-marca">{{ marca() }}</div>
         <div class="caminho"><span>{{ 'Administração' if admin and not visual else 'Atendimento' }}</span><i>/</i><strong>{% block caminho %}Portal{% endblock %}</strong></div>
-        <div class="acoes-topo">{{ tema() }}<a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</a></div>
+        <div class="acoes-topo">
+            {{ tema() }}
+            {% if (cliente or admin or gestor or tecnico or logistica) and not visual %}
+                {% set pendencias = total_notificacoes_novas() %}
+                <a class="icone-btn caixa-mensagens" href="{{ url_for('recuperacao.mensagens') }}"
+                   aria-label="Caixa de mensagens{% if pendencias %}, {{ pendencias }} {{ 'notificação nova' if pendencias == 1 else 'notificações novas' }}{% endif %}"
+                   {% if rota in ('recuperacao.mensagens', 'recuperacao.gerar_link') %}aria-current="page"{% endif %}>
+                    {{ icone('mensagem') }}
+                    {% if pendencias %}<span class="mensagens-contador" aria-hidden="true">{{ pendencias if pendencias < 10 else '9+' }}</span>{% endif %}
+                </a>
+            {% endif %}
+            <a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</a>
+        </div>
     </header>
 {% endif %}
 <main id="conteudo" tabindex="-1" class="{{ 'main-publico' if publica else 'main-portal' }}{% if not publica and not visual %} portal-real{% endif %}">

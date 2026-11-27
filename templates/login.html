@@ -32,6 +32,7 @@
                     {{ erro_campo('email') }}
                 </div>
                 {{ senha('senha', 'Senha') }}
+                <a class="entrada-esqueceu" href="{{ url_for('recuperacao.solicitar') }}">Esqueci minha senha</a>
                 <button type="submit" class="botao primario largo">
                     <span>Entrar</span>{{ icone('dir') }}
                 </button>

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "componentes.html" import icone %}
+{% block titulo %}Link de recuperação{% endblock %}
+{% block caminho %}Caixa de mensagens{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{{ url_for('recuperacao.mensagens') }}">{{ icone('esq') }} Voltar para mensagens</a>
+<header class="cabecalho"><h1>Link de recuperação</h1><p>{{ pedido.nome }} · {{ pedido.email }}</p></header>
+<section class="leitura cartao perfil-cartao">
+    <p>Confirme a identidade da pessoa por um canal de contato conhecido e compartilhe o link por esse canal. Ele vale por {{ prazo }} minutos e pode ser usado uma vez.</p>
+    <label class="campo">Link para redefinir senha <input type="url" value="{{ link }}" readonly></label>
+</section>
+{% endblock %}

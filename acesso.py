@@ -41,7 +41,7 @@ def login():
         with psycopg.connect(row_factory=dict_row) as conexao:
             usuario = conexao.execute(
                 """
-                SELECT u.id, u.senha_hash, u.perfil
+                SELECT u.id, u.senha_hash, u.perfil, u.sessao_versao
                 FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
                 WHERE u.email = %s AND u.perfil IN ('administrador', 'cliente', 'gestor', 'tecnico', 'logistica')
                   AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
@@ -54,6 +54,7 @@ def login():
             limpar_tentativas_da_conta(email)
             session.clear()
             session["token_sair"] = token_urlsafe(32)
+            session["sessao_versao"] = usuario["sessao_versao"]
 
             chave_por_perfil = {
                 "administrador": "admin_id",

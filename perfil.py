@@ -91,6 +91,11 @@ def atualizar(conexao, conta, acao):
             if nova != request.form.get("confirmacao"):
                 raise ValueError("As senhas precisam ser iguais.")
             conexao.execute("UPDATE usuarios SET senha_hash=%s WHERE id=%s", (generate_password_hash(nova), usuario_id))
+        # Um link emitido antes de uma troca de credenciais perde a validade.
+        conexao.execute(
+            """UPDATE recuperacoes_senha SET token_hash=NULL, expira_em=NULL, resolvida_em=CURRENT_TIMESTAMP
+               WHERE usuario_id=%s AND resolvida_em IS NULL""", (usuario_id,),
+        )
     else:
         abort(400)
 

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "componentes.html" import icone %}
+{% block titulo %}Esqueci minha senha{% endblock %}
+{% block caminho %}Recuperação de senha{% endblock %}
+{% block conteudo %}
+<section class="auth-pagina">
+    <a class="voltar" href="{{ url_for('acesso.login') }}">{{ icone('esq') }} Voltar para entrar</a>
+    <header class="cabecalho">
+        <h1>Esqueci minha senha</h1>
+        <p>Informe o e-mail da sua conta para pedir ajuda à administração.</p>
+    </header>
+    {% if enviado %}
+        <p class="aviso sucesso" role="status">Se houver uma conta ativa com esse e-mail, a administração receberá sua solicitação.</p>
+    {% else %}
+        {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+        <form class="pilha" method="post">
+            <input type="hidden" name="token_recuperacao" value="{{ session.token_pedir_recuperacao }}">
+            <label class="campo">E-mail <input type="email" name="email" autocomplete="username" maxlength="254" required value="{{ request.form.get('email','') }}"></label>
+            <button class="botao primario">Pedir recuperação de senha</button>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

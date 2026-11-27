@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "componentes.html" import icone, senha %}
+{% block titulo %}Redefinir senha{% endblock %}
+{% block caminho %}Redefinir senha{% endblock %}
+{% block conteudo %}
+<section class="auth-pagina">
+    <a class="voltar" href="{{ url_for('acesso.login') }}">{{ icone('esq') }} Voltar para entrar</a>
+    <header class="cabecalho"><h1>Redefinir senha</h1></header>
+    {% if invalido %}
+        <p class="aviso erro" role="alert">Este link é inválido, expirou ou já foi usado.</p>
+        <a class="botao" href="{{ url_for('recuperacao.solicitar') }}">Pedir recuperação de senha</a>
+    {% else %}
+        {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+        <form class="pilha" method="post">
+            <input type="hidden" name="token_recuperacao" value="{{ session.token_redefinir_senha }}">
+            {{ senha('senha', 'Nova senha', true, true) }}
+            {{ senha('confirmacao', 'Confirmar nova senha', true) }}
+            <button class="botao primario">Salvar nova senha</button>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}
