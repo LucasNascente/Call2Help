@@ -10,7 +10,7 @@
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
     <form method="post" class="pilha" data-validar>
         {% if session.get('ativacao') %}<input type="hidden" name="token" value="{{ session['ativacao'][2] }}">{% endif %}
-        {{ senha('senha', 'Nova senha', true) }}<p class="ajuda junto">{{ regra_senha }}</p>
+        {{ senha('senha', 'Nova senha', true, true) }}
         {{ senha('confirmacao', 'Confirmar senha', true) }}
         <button type="submit" class="botao primario largo">Ativar conta</button>
 </form></section>{% endblock %}

@@ -24,8 +24,9 @@
         <form class="compositor" method="post" action="{{ url_for('enviar_mensagem', chamado_id=chamado.id) }}">
             <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <div class="campo">
-                <label for="mensagem">Mensagem</label>
-                <textarea id="mensagem" name="mensagem" rows="3" maxlength="4000" placeholder="Escreva uma mensagem…" required></textarea>
+                <label for="mensagem">Nova mensagem</label>
+                <small id="ajuda-mensagem">Esta conversa é opcional. Use para enviar dúvidas, novidades ou detalhes que ajudem no atendimento.</small>
+                <textarea id="mensagem" name="mensagem" rows="3" maxlength="4000" placeholder="Ex.: O monitor funciona com outro cabo?" aria-describedby="ajuda-mensagem" required></textarea>
             </div>
             <div class="compositor-acao">
                 <button class="botao primario pequeno" type="submit">Enviar mensagem</button>

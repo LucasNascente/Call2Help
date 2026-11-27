@@ -25,7 +25,7 @@
 <span class="estado {{ classe.get(valor, 'aberto') }}">{{ valor }}</span>
 {%- endmacro %}
 {% macro prioridade(valor) -%}
-<span class="prioridade {{ {'Alta':'alta','Extrema':'extrema','Baixa':'baixa'}.get(valor,'') }}">{{ icone('aviso' if valor in ('Alta','Extrema') else 'prioridade') }}{{ valor or 'Sem dados' }}</span>
+<span class="prioridade {{ {'Alta':'alta','Extrema':'extrema','Média':'media','Baixa':'baixa'}.get(valor,'') }}">{{ icone('aviso' if valor in ('Alta','Extrema') else 'prioridade') }}{{ valor or 'Sem dados' }}</span>
 {%- endmacro %}
 {% macro vazio(simbolo, titulo, detalhe) -%}
 <div class="vazio"><span class="vazio-icone">{{ icone(simbolo) }}</span>
@@ -37,11 +37,22 @@
 {% macro erro_campo(chave, erros={}) -%}
 <p class="campo-erro" data-error-for="{{ chave }}" id="erro-{{ chave }}"{% if not erros.get(chave) %} hidden{% endif %}>{{ erros.get(chave, '') }}</p>
 {%- endmacro %}
-{% macro senha(id, label, nova=false) -%}
+{% macro senha(id, label, nova=false, mostrar_regras=false) -%}
 <div class="campo"><label for="{{ id }}">{{ label }}</label><div class="senha-wrap">
-        <input name="{{ id }}" id="{{ id }}" type="password" required autocomplete="{{ 'new-password' if nova else 'current-password' }}" {% if nova %}minlength="8" maxlength="128"{% endif %} aria-describedby="erro-{{ id }}">
+        <input name="{{ id }}" id="{{ id }}" type="password" required autocomplete="{{ 'new-password' if nova else 'current-password' }}" {% if nova %}minlength="8" maxlength="128"{% endif %} aria-describedby="erro-{{ id }}{% if mostrar_regras %} regras-{{ id }}{% endif %}">
         <button class="olho" type="button" data-senha="{{ id }}" aria-label="Mostrar {{ label|lower }}" aria-pressed="false" hidden>{{ icone('olho') }}{{ icone('oculto') }}</button>
-    </div>{{ erro_campo(id) }}</div>
+    </div>
+    {% if mostrar_regras %}
+    <ul class="ajuda senha-regras" id="regras-{{ id }}">
+        <li>Mínimo de 8 caracteres</li>
+        <li>Pelo menos uma letra minúscula</li>
+        <li>Pelo menos uma letra maiúscula</li>
+        <li>Pelo menos um número</li>
+        <li>Pelo menos um símbolo</li>
+    </ul>
+    {% endif %}
+    {{ erro_campo(id) }}
+</div>
 {%- endmacro %}
 
 {% macro rosto(nome, imagem=none) -%}

@@ -14,7 +14,7 @@
         {% for valor, rotulo in [('tecnico','Técnico'),('gestor','Gestor')] %}
         <option value="{{ valor }}"{% if request.form.get('perfil') == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
     </select></label>
-    {{ senha('senha','Senha da conta',true) }}<p class="ajuda">{{ regra_senha }}</p>
+    {{ senha('senha','Senha da conta', true, true) }}
     <button class="botao primario">Cadastrar conta</button>
 </form>
 {% endblock %}

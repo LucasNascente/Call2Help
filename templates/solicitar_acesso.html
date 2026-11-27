@@ -38,8 +38,7 @@
             <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
             <small>JPG, PNG ou WebP, até 3 MB.</small>
         </label>
-        {{ senha('temporaria', 'Senha temporária', true) }}
-        <p class="ajuda">{{ regra_senha }}</p>
+        {{ senha('temporaria', 'Senha temporária', true, true) }}
         <button type="submit" class="botao primario largo">Enviar solicitação</button>
     </form>{% endif %}{% endif %}
 </section>

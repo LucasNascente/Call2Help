@@ -45,8 +45,7 @@
         </details>
         <details {% if acao == 'senha' %}open{% endif %}><summary class="botao">Alterar senha</summary>
             <form method="post" class="pilha">{{ campos('senha') }}
-                {{ senha('atual', 'Senha atual') }}{{ senha('nova', 'Nova senha', true) }}
-                <p class="ajuda">{{ regra_senha }}</p>
+                {{ senha('atual', 'Senha atual') }}{{ senha('nova', 'Nova senha', true, true) }}
                 {{ senha('confirmacao', 'Confirmar nova senha', true) }}
                 <button class="botao primario">Salvar senha</button>
             </form>
