@@ -2,7 +2,7 @@
 {% block titulo %}Peças do chamado{% endblock %}{% block caminho %}Peças do chamado{% endblock %}
 {% macro token() %}<input type="hidden" name="token_pecas" value="{{ session.token_pecas }}">{% endmacro %}
 {% block conteudo %}
-<a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">Voltar ao chamado #{{ chamado.id }}</a>
+<a class="voltar" href="{{ url_for('chamados.detalhes_chamado', chamado_id=chamado.id) }}">Voltar ao chamado #{{ chamado.id }}</a>
 <header class="cabecalho"><h1>Peças do chamado</h1><p>{{ chamado.titulo }} · {{ chamado.equipamento or 'Sem equipamento vinculado' }}</p></header>
 <div class="pilha portal-grade">
     {% if not g.pecas_gestor and chamado.status == 'Em atendimento' and pecas %}

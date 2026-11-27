@@ -45,8 +45,8 @@
         <p class="texto-livre">{{ chamado.descricao }}</p>
         {% if not demo and chamado.tem_foto %}
             <figure class="foto-problema">
-                <a href="{{ url_for('foto_chamado', chamado_id=chamado.id) }}">
-                    <img src="{{ url_for('foto_chamado', chamado_id=chamado.id) }}" alt="Foto do problema anexada ao chamado">
+                <a href="{{ url_for('chamados.foto_chamado', chamado_id=chamado.id) }}">
+                    <img src="{{ url_for('chamados.foto_chamado', chamado_id=chamado.id) }}" alt="Foto do problema anexada ao chamado">
                 </a>
             </figure>
         {% elif demo and chamado.id == 1042 %}
@@ -77,7 +77,7 @@
                     <h3>Conclusão do Atendimento</h3>
                     <p class="texto-livre">{{ relatorio.conclusao_atendimento }}</p>
 
-                    <a class="botao" href="{{ url_for('baixar_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                    <a class="botao" href="{{ url_for('chamados.baixar_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
                         Baixar PDF
                     </a>
 
@@ -89,7 +89,7 @@
                     {% endif %}
 
                     {% if token_resposta %}
-                        <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                        <form class="pilha" method="post" action="{{ url_for('chamados.responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
                             {{ campo_csrf() }}
                             <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
                             <button class="botao primario" type="submit" name="acao" value="ciente">
@@ -97,7 +97,7 @@
                             </button>
                         </form>
 
-                        <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                        <form class="pilha" method="post" action="{{ url_for('chamados.responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
                             {{ campo_csrf() }}
                             <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
                             <div class="campo">
@@ -111,7 +111,7 @@
 
                 {% if token_resolucao %}
                     <h2>Registrar resolução</h2>
-                    <form class="pilha" method="post" action="{{ url_for('resolver_chamado', chamado_id=chamado.id) }}">
+                    <form class="pilha" method="post" action="{{ url_for('chamados.resolver_chamado', chamado_id=chamado.id) }}">
                         {{ campo_csrf() }}
                         <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
                         {% for nome, rotulo in [
@@ -230,7 +230,7 @@
             {% set tecnico_selecionado = dados_atribuicao.get('tecnico_id', chamado.tecnico_id) %}
             <section>
                 <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
-                <form id="form-atribuicao" class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}" data-validar data-form-atribuicao>
+                <form id="form-atribuicao" class="pilha" method="post" action="{{ url_for('chamados.atribuir_chamado', chamado_id=chamado.id) }}" data-validar data-form-atribuicao>
                     {{ campo_csrf() }}
                     <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
                     <div class="campo">

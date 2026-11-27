@@ -8,7 +8,7 @@
     <h2>Histórico de manutenção</h2>
     {% for c in historico %}
     <article>
-        <h3>{% if g.campo_gestor or c.tecnico_id == g.campo_usuario %}<a href="{{ url_for('detalhes_chamado', chamado_id=c.id) }}">#{{ c.id }} · {{ c.titulo }}</a>
+        <h3>{% if g.campo_gestor or c.tecnico_id == g.campo_usuario %}<a href="{{ url_for('chamados.detalhes_chamado', chamado_id=c.id) }}">#{{ c.id }} · {{ c.titulo }}</a>
             {% else %}#{{ c.id }} · {{ c.titulo }}{% endif %}</h3>
         <small>{{ c.abertura.strftime('%d/%m/%Y') }} · {{ c.status }} · {{ c.visitas }} visita(s) realizada(s)</small>
         {% if c.conclusao_atendimento %}<p class="texto-livre">{{ c.conclusao_atendimento }}</p>{% endif %}

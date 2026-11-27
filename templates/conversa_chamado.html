@@ -3,14 +3,14 @@
     {% if pode_convidar %}
     <details>
         <summary>Participantes da conversa</summary>
-        <form class="compositor pilha" method="post" action="{{ url_for('participantes_chamado', chamado_id=chamado.id) }}">
+        <form class="compositor pilha" method="post" action="{{ url_for('chamados.participantes_chamado', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
             <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <label class="campo">E-mail do colega da empresa<input type="email" name="email" maxlength="254" required></label>
             <button class="botao" name="acao" value="convidar">Convidar</button>
         </form>
         {% for pessoa in convidados %}
-        <form class="horizontal" method="post" action="{{ url_for('participantes_chamado', chamado_id=chamado.id) }}">
+        <form class="horizontal" method="post" action="{{ url_for('chamados.participantes_chamado', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
             <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <input type="hidden" name="cliente_id" value="{{ pessoa.id }}">
@@ -30,7 +30,7 @@
                         <div class="remetente"><strong>{{ evento.nome }}</strong></div>
                         {{ data }}
                         {% if evento.texto %}<p class="texto-livre">{{ evento.texto }}</p>{% endif %}
-                        {% if evento.anexo_nome %}<p><a href="{{ url_for('baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id) }}">{{ evento.anexo_nome }}</a></p>{% endif %}
+                        {% if evento.anexo_nome %}<p><a href="{{ url_for('chamados.baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id) }}">{{ evento.anexo_nome }}</a></p>{% endif %}
                     </div>
                 </li>
             {% else %}
@@ -42,7 +42,7 @@
         {% endfor %}
     </ol>
     {% if token_mensagem %}
-        <form class="compositor" method="post" enctype="multipart/form-data" action="{{ url_for('enviar_mensagem', chamado_id=chamado.id) }}">
+        <form class="compositor" method="post" enctype="multipart/form-data" action="{{ url_for('chamados.enviar_mensagem', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
             <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <div class="campo">

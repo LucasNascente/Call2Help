@@ -53,7 +53,7 @@
     </section>
     <div class="horizontal">
         {% if usuario.perfil == 'administrador' %}<a class="botao" href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
-        {% elif usuario.perfil == 'cliente' %}<a class="botao" href="{{ url_for('meus_chamados') }}">Ver chamados</a>{% endif %}
+        {% elif usuario.perfil == 'cliente' %}<a class="botao" href="{{ url_for('chamados.meus_chamados') }}">Ver chamados</a>{% endif %}
         <form method="post" action="{{ url_for('acesso.sair') }}">{{ campo_csrf() }}<input type="hidden" name="token_sair" value="{{ session.token_sair }}"><button class="botao">Sair da conta</button></form>
     </div>
 </div>

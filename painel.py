@@ -21,7 +21,7 @@ def secao(db, icone, titulo, vazio, consulta, parametros=(), *, destino=None, ge
 
 def tecnico(db, usuario):
     id = usuario["id"]
-    chamado = ("detalhes_chamado", "chamado_id")
+    chamado = ("chamados.detalhes_chamado", "chamado_id")
     return [
         secao(db, "tempo", "Prazos de resolução", "Nenhum atendimento com prazo pendente.",
               """
@@ -55,7 +55,7 @@ def tecnico(db, usuario):
 
 
 def gestor(db, _usuario):
-    chamado = ("detalhes_chamado", "chamado_id")
+    chamado = ("chamados.detalhes_chamado", "chamado_id")
     return [
         secao(db, "ticket", "Chamados sem responsável", "Todos os chamados abertos estão atribuídos.",
               """
@@ -81,7 +81,7 @@ def gestor(db, _usuario):
               FROM usuarios u LEFT JOIN chamados c ON c.tecnico_id=u.id AND c.status='Em atendimento'
               WHERE u.perfil='tecnico'
               GROUP BY u.id ORDER BY count(c.id) DESC, u.nome, u.id LIMIT 5
-              """, geral="equipe_gestor"),
+              """, geral="chamados.equipe_gestor"),
     ]
 
 
@@ -135,7 +135,7 @@ def administrador(db, _usuario):
 
 def cliente(db, usuario):
     dados = (usuario["id"], usuario["empresa_id"])
-    chamado = ("detalhes_chamado", "chamado_id")
+    chamado = ("chamados.detalhes_chamado", "chamado_id")
     return [
         secao(db, "ticket", "Meus chamados em andamento", "Você não tem chamados em andamento.",
               """
@@ -165,15 +165,15 @@ def cliente(db, usuario):
 
 
 PERFIS = {
-    "tecnico": (tecnico, (("Meus atendimentos", "meus_atendimentos"), ("Equipe", "equipe_gestor"))),
-    "gestor": (gestor, (("Fila de chamados", "fila_chamados"), ("Equipamentos", "campo.equipamentos"))),
+    "tecnico": (tecnico, (("Meus atendimentos", "chamados.meus_atendimentos"), ("Equipe", "chamados.equipe_gestor"))),
+    "gestor": (gestor, (("Fila de chamados", "chamados.fila_chamados"), ("Equipamentos", "campo.equipamentos"))),
     "logistica": (logistica, (("Abrir estoque", "logistica.estoque"),)),
     "administrador": (administrador, (
         ("Revisar solicitações", "acesso.pedidos_pendentes"),
         ("Cadastrar empresa", "administracao.empresas"),
         ("Cadastrar membro da equipe", "administracao.nova_conta"),
     )),
-    "cliente": (cliente, (("Abrir chamado", "abrir_chamado"), ("Ver chamados", "meus_chamados"))),
+    "cliente": (cliente, (("Abrir chamado", "chamados.abrir_chamado"), ("Ver chamados", "chamados.meus_chamados"))),
 }
 
 

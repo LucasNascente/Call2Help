@@ -2,7 +2,7 @@
 {% block titulo %}Equipamento e visitas{% endblock %}{% block caminho %}Atendimento de campo{% endblock %}
 {% macro token() %}<input type="hidden" name="token_campo" value="{{ session.token_campo }}">{% endmacro %}
 {% block conteudo %}
-<a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=item.id) }}">Voltar ao chamado #{{ item.id }}</a>
+<a class="voltar" href="{{ url_for('chamados.detalhes_chamado', chamado_id=item.id) }}">Voltar ao chamado #{{ item.id }}</a>
 <header class="cabecalho"><h1>Equipamento e visitas</h1><p>{{ item.titulo }}</p></header>
 <div class="pilha portal-grade">
     <section class="cartao perfil-cartao pilha">

@@ -13,7 +13,7 @@ PRAZO_SESSAO = timedelta(hours=8)
 METODOS_COM_CSRF = {"POST", "PUT", "PATCH", "DELETE"}
 LIMITE_FOTO = 3 * 1024 * 1024 + 65536
 LIMITE_ANEXO = 5 * 1024 * 1024 + 65536
-ROTAS_COM_FOTO = {"abrir_chamado", "acesso.solicitar_acesso", "perfil.conta"}
+ROTAS_COM_FOTO = {"chamados.abrir_chamado", "acesso.solicitar_acesso", "perfil.conta"}
 
 
 def configurar_seguranca(app):

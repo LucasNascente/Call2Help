@@ -80,7 +80,7 @@ EVENTOS = {
 def destino(notificacao):
     tipo, id = notificacao["tipo"], notificacao["id"]
     if tipo == "chamado":
-        return url_for("detalhes_chamado", chamado_id=id)
+        return url_for("chamados.detalhes_chamado", chamado_id=id)
     if tipo == "acesso":
         return url_for("acesso.pedidos_pendentes")
     if tipo == "recuperacao":

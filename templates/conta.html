@@ -39,7 +39,7 @@
                         Solicitações de acesso
                     </a>
                 {% elif session.get('cliente_id') %}
-                    <a class="botao primario" href="{{ url_for('meus_chamados') }}">
+                    <a class="botao primario" href="{{ url_for('chamados.meus_chamados') }}">
                         Ver chamados
                     </a>
                 {% endif %}
