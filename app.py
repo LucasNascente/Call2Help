@@ -64,9 +64,10 @@ def carregar_usuario_dos_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
         g.usuario = conexao.execute(
             """
-            SELECT id, perfil, empresa_id
-            FROM usuarios
-            WHERE id = %s AND perfil = %s
+            SELECT u.id, u.perfil, u.empresa_id
+            FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            WHERE u.id = %s AND u.perfil = %s
+              AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
             """,
             (usuario_id, perfil),
         ).fetchone()

@@ -37,7 +37,11 @@ def avatar_da_sessao():
         return None
     with psycopg.connect(row_factory=dict_row) as conexao:
         return conexao.execute(
-            "SELECT nome, foto_perfil IS NOT NULL AS tem_foto FROM usuarios WHERE id=%s AND perfil=%s",
+            """
+            SELECT u.nome, u.foto_perfil IS NOT NULL AS tem_foto
+            FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            WHERE u.id=%s AND u.perfil=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+            """,
             (usuario_id, papel),
         ).fetchone()
 
@@ -49,7 +53,10 @@ def foto():
         abort(403)
     with psycopg.connect() as conexao:
         linha = conexao.execute(
-            "SELECT foto_perfil FROM usuarios WHERE id = %s AND perfil = %s", (usuario_id, papel)
+            """
+            SELECT u.foto_perfil FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            WHERE u.id=%s AND u.perfil=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+            """, (usuario_id, papel)
         ).fetchone()
     return resposta_foto(linha)
 
@@ -98,6 +105,7 @@ def conta():
                u.foto_perfil IS NOT NULL AS tem_foto, u.senha_hash
         FROM usuarios u LEFT JOIN empresas un ON un.id = u.empresa_id
         WHERE u.id = %s AND u.perfil = %s
+          AND (u.perfil <> 'cliente' OR un.arquivada_em IS NULL)
     """
     if request.method == "POST":
         request.max_content_length = 3 * 1024 * 1024 + 65536

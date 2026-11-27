@@ -51,7 +51,7 @@ def empresas():
                         if "empresa_id" in request.form or "unidade_id" in request.form:
                             empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
                             alterada = conexao.execute(
-                                "UPDATE empresas SET nome=%s WHERE id=%s RETURNING id", (nome, empresa_id)
+                                "UPDATE empresas SET nome=%s WHERE id=%s AND arquivada_em IS NULL RETURNING id", (nome, empresa_id)
                             ).fetchone()
                             if alterada is None:
                                 abort(404)
@@ -66,10 +66,29 @@ def empresas():
             """
             SELECT u.id, u.nome, count(c.id) AS contas
             FROM empresas u LEFT JOIN usuarios c ON c.empresa_id = u.id
+            WHERE u.arquivada_em IS NULL
             GROUP BY u.id ORDER BY u.nome, u.id
             """
         ).fetchall()
     return render_template("admin_empresas.html", empresas=lista, erro=erro)
+
+
+# Retira a empresa e os clientes da operação sem apagar os registros históricos.
+@administracao.post("/empresas/<int:empresa_id>/remover")
+def remover_empresa(empresa_id):
+    if request.form.get("confirmar") != "sim":
+        abort(400, description="Confirme a remoção da empresa e das contas vinculadas.")
+    with psycopg.connect() as conexao:
+        removida = conexao.execute(
+            """
+            UPDATE empresas SET arquivada_em=CURRENT_TIMESTAMP
+            WHERE id=%s AND arquivada_em IS NULL RETURNING id
+            """, (empresa_id,),
+        ).fetchone()
+    if removida is None:
+        abort(404)
+    flash("Empresa removida e acesso dos clientes bloqueado.")
+    return redirect(url_for("administracao.empresas"), code=303)
 
 
 @administracao.get("/usuarios")
@@ -102,6 +121,7 @@ def listar_contas(*, clientes):
                    c.foto_perfil IS NOT NULL AS tem_foto
             FROM usuarios c LEFT JOIN empresas u ON u.id = c.empresa_id
             WHERE c.perfil = ANY(%(papeis)s)
+              AND (c.perfil <> 'cliente' OR u.arquivada_em IS NULL)
               AND (%(perfil)s = '' OR c.perfil = %(perfil)s)
               AND (strpos(lower(c.nome), lower(%(busca)s)) > 0
                    OR strpos(lower(c.email), lower(%(busca)s)) > 0
@@ -141,9 +161,13 @@ def nova_conta():
 def editar_usuario(usuario_id):
     erro = ""
     with psycopg.connect(row_factory=dict_row) as conexao:
-        consulta = "SELECT id, nome, email, perfil, empresa_id FROM usuarios WHERE id=%s"
+        consulta = """
+            SELECT u.id, u.nome, u.email, u.perfil, u.empresa_id
+            FROM usuarios AS u LEFT JOIN empresas AS e ON e.id=u.empresa_id
+            WHERE u.id=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+        """
         if request.method == "POST":
-            consulta += " FOR UPDATE"
+            consulta += " FOR UPDATE OF u"
         usuario = conexao.execute(consulta, (usuario_id,)).fetchone()
         if usuario is None:
             abort(404)
@@ -155,20 +179,23 @@ def editar_usuario(usuario_id):
                 erro = "Informe um nome com até 120 caracteres."
             elif usuario["perfil"] == "cliente":
                 empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
-                if not conexao.execute("SELECT id FROM empresas WHERE id=%s FOR KEY SHARE", (empresa_id,)).fetchone():
+                if not conexao.execute("SELECT id FROM empresas WHERE id=%s AND arquivada_em IS NULL FOR SHARE", (empresa_id,)).fetchone():
                     erro = "Selecione uma empresa cadastrada."
             if not erro:
                 conexao.execute("UPDATE usuarios SET nome=%s, empresa_id=%s WHERE id=%s", (nome, empresa_id, usuario_id))
                 flash("Dados da conta atualizados.")
                 return redirect(url_for(destino), code=303)
-        empresas = conexao.execute("SELECT id, nome FROM empresas ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
+        empresas = conexao.execute("SELECT id, nome FROM empresas WHERE arquivada_em IS NULL ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
     return render_template("admin_editar_usuario.html", usuario=usuario, empresas=empresas, perfis=PERFIS, erro=erro, destino=destino)
 
 # O painel consulta miniaturas pelo ID de cada cadastro ou solicitação.
 @administracao.get("/usuarios/<int:usuario_id>/foto")
 def foto_usuario(usuario_id):
     with psycopg.connect() as conexao:
-        linha = conexao.execute("SELECT foto_perfil FROM usuarios WHERE id=%s", (usuario_id,)).fetchone()
+        linha = conexao.execute("""
+            SELECT u.foto_perfil FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            WHERE u.id=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+            """, (usuario_id,)).fetchone()
     return resposta_foto(linha)
 
 
@@ -176,7 +203,7 @@ def foto_usuario(usuario_id):
 def foto_solicitacao(pedido_id):
     with psycopg.connect() as conexao:
         linha = conexao.execute(
-            """SELECT foto_perfil FROM solicitacoes_acesso
-               WHERE id=%s AND NOT ativada AND status IN ('Pendente', 'Aprovada')""", (pedido_id,),
+            """SELECT s.foto_perfil FROM solicitacoes_acesso s JOIN empresas e ON e.id=s.empresa_id
+               WHERE s.id=%s AND NOT s.ativada AND e.arquivada_em IS NULL AND s.status IN ('Pendente', 'Aprovada')""", (pedido_id,),
         ).fetchone()
     return resposta_foto(linha)
