@@ -39,7 +39,7 @@ PERFIS_POR_ROTA = {
     "baixar_anexo_mensagem": {"cliente", "tecnico", "gestor"},
     "foto_chamado": {"cliente", "gestor", "tecnico"},
     "fila_chamados": {"gestor"},
-    "equipe_gestor": {"gestor"},
+    "equipe_gestor": {"gestor", "tecnico", "logistica"},
     "atribuir_chamado": {"gestor"},
     "meus_atendimentos": {"tecnico"},
     "resolver_chamado": {"tecnico"},
@@ -50,6 +50,7 @@ CHAVE_SESSAO = {
     "cliente": "cliente_id",
     "gestor": "gestor_id",
     "tecnico": "tecnico_id",
+    "logistica": "logistica_id",
 }
 
 
@@ -678,7 +679,7 @@ def meus_atendimentos():
     )
 
 
-# O gestor consulta as funções da equipe operacional.
+# Os perfis operacionais consultam as funções da equipe.
 @app.get("/equipe")
 def equipe_gestor():
     with psycopg.connect(row_factory=dict_row) as conexao:
