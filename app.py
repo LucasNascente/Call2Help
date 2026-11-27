@@ -248,6 +248,28 @@ def detalhes_chamado(chamado_id):
             abort(404)
 
         participante = participantes_da_conversa(chamado, g.usuario)
+        visualizacoes = None
+        if perfil == "cliente" and participante:
+            visualizacoes = conexao.execute(
+                """
+                SELECT u.nome, v.perfil, v.visualizada_em,
+                       v.visualizada_em AT TIME ZONE 'America/Sao_Paulo' AS horario
+                FROM visualizacoes_chamado v JOIN usuarios u ON u.id=v.usuario_id
+                WHERE v.chamado_id=%s ORDER BY v.visualizada_em, v.usuario_id, v.perfil
+                """, (chamado_id,),
+            ).fetchall()
+        elif perfil in {"gestor", "tecnico"} and request.method == "GET":
+            proposito = request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")
+            if "prefetch" not in proposito.lower():
+                conexao.execute(
+                    """
+                    INSERT INTO visualizacoes_chamado (chamado_id, usuario_id, perfil)
+                    SELECT c.id, %(usuario)s, %(perfil)s FROM chamados c
+                    WHERE c.id=%(chamado)s AND (%(perfil)s = 'gestor' OR c.tecnico_id=%(usuario)s)
+                    ON CONFLICT DO NOTHING
+                    """, parametros_chamado(chamado_id),
+                )
+
         historico = listar_historico(conexao, chamado_id) if participante or perfil == "gestor" else None
         token_mensagem = None
         if participante and chamado["status"] != "Encerrado":
@@ -331,6 +353,7 @@ def detalhes_chamado(chamado_id):
         token_atribuicao=token_atribuicao,
         relatorio=relatorio,
         historico=historico,
+        visualizacoes=visualizacoes,
         pode_convidar=pode_convidar,
         convidados=convidados,
         token_mensagem=token_mensagem,

@@ -19,6 +19,23 @@
         {% if demo %}<i>·</i><span>Aberto às 09h10</span>{% endif %}
         {{ estado(chamado.status) }}
     </div>
+    {% if not demo and visualizacoes is not none %}
+        <div class="visualizacoes-chamado">
+            {% if visualizacoes %}
+            <p class="visualizacoes-titulo">{{ icone('ok') }} <strong>Visualizado por</strong></p>
+            <ul>
+                {% for pessoa in visualizacoes %}
+                    <li>
+                        <span>{{ pessoa.nome }} · {{ 'Gestor' if pessoa.perfil == 'gestor' else 'Técnico' }}</span>
+                        <time datetime="{{ pessoa.visualizada_em.isoformat() }}">{{ pessoa.horario.strftime('%d/%m/%Y às %H:%M') }}</time>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="visualizacoes-pendente">Aguardando visualização da equipe.</p>
+            {% endif %}
+        </div>
+    {% endif %}
 </header>
 
 <div class="detalhe">

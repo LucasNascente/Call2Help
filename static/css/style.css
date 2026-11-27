@@ -1443,6 +1443,49 @@ table {
     min-width:9.7rem;
 }
 
+/* Visualizações do chamado */
+.visualizacoes-chamado {
+    margin-top:.85rem;
+    font-size:.94rem;
+}
+
+.visualizacoes-titulo {
+    display:flex;
+    align-items:center;
+    gap:.4rem;
+    color:var(--azul);
+}
+
+.visualizacoes-titulo .ico {
+    width:1.05rem;
+    height:1.05rem;
+}
+
+.visualizacoes-chamado ul {
+    display:flex;
+    flex-wrap:wrap;
+    gap:.4rem .7rem;
+    padding:0;
+    margin:.4rem 0 0;
+    list-style:none;
+}
+
+.visualizacoes-chamado li {
+    display:flex;
+    flex-wrap:wrap;
+    column-gap:.45rem;
+    max-width:100%;
+    padding:.18rem .6rem;
+    border-radius:.55rem;
+    background:var(--azul-bg);
+    overflow-wrap:anywhere;
+}
+
+.visualizacoes-chamado time,
+.visualizacoes-pendente {
+    color:var(--suave);
+}
+
 /* Detalhe do chamado */
 .detalhe-cab {
     margin-bottom:1.55rem;
