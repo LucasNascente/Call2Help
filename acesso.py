@@ -7,10 +7,18 @@ from psycopg.rows import dict_row
 import click
 from time import time
 from fotos import preparar_foto
+from limites_autenticacao import AVISO_LIMITE, conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa
 from senhas import REGRA_SENHA, senha_valida
 from itsdangerous import BadData, URLSafeTimedSerializer
 
 acesso = Blueprint("acesso", __name__)
+
+def resposta_limite(template, segundos, **contexto):
+    return render_template(template, erro=AVISO_LIMITE, **contexto), 429, {
+        "Retry-After": str(segundos),
+        "Cache-Control": "no-store",
+    }
+
 
 @acesso.app_context_processor
 def regra_de_senha():
@@ -25,8 +33,11 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         senha = request.form.get("senha", "")
+        segundos = reservar_tentativa(email)
+        if segundos:
+            return resposta_limite("login.html", segundos, nome_projeto="Call2Help")
 
-                # Busca a conta pelo e-mail e identifica o perfil para abrir a tela certa.
+        # Busca a conta pelo e-mail e identifica o perfil para abrir a tela certa.
         with psycopg.connect(row_factory=dict_row) as conexao:
             usuario = conexao.execute(
                 """
@@ -38,9 +49,9 @@ def login():
                 (email,),
             ).fetchone()
 
-        # Inicia uma nova sessão depois de conferir a senha.
-                # Abre uma sessão nova e guarda a chave do perfil autenticado.
-        if usuario and check_password_hash(usuario["senha_hash"], senha):
+        # Abre uma sessão nova depois de conferir a credencial.
+        if conferir_credencial(usuario["senha_hash"] if usuario else None, senha):
+            limpar_tentativas_da_conta(email)
             session.clear()
             session["token_sair"] = token_urlsafe(32)
 
@@ -377,6 +388,10 @@ def identificar_pedido():
         session.pop("ativacao", None)
         email = request.form.get("email", "").strip().lower()
         temporaria = request.form.get("temporaria", "")
+        segundos = reservar_tentativa(email)
+        if segundos:
+            return resposta_limite("identificar_pedido.html", segundos)
+
         with psycopg.connect(row_factory=dict_row) as conexao:
             pedido = conexao.execute(
                 """
@@ -386,12 +401,14 @@ def identificar_pedido():
                 ORDER BY s.id DESC LIMIT 1
                 """, (email,),
             ).fetchone()
-        if not pedido or len(temporaria) > 128 or not check_password_hash(pedido["senha_temporaria_hash"], temporaria):
+        hash_salvo = pedido["senha_temporaria_hash"] if pedido else None
+        if len(temporaria) > 128 or not conferir_credencial(hash_salvo, temporaria):
             erro = "E-mail ou senha temporária inválidos."
-        elif pedido["status"] == "Aprovada":
-            session["ativacao"] = [pedido["id"], int(time()), token_urlsafe(32)]
-            return redirect(url_for("acesso.definir_senha"), code=303)
         else:
+            limpar_tentativas_da_conta(email)
+            if pedido["status"] == "Aprovada":
+                session["ativacao"] = [pedido["id"], int(time()), token_urlsafe(32)]
+                return redirect(url_for("acesso.definir_senha"), code=303)
             erro = "Aguardando aprovação." if pedido["status"] == "Pendente" else "Solicitação recusada."
     return render_template("identificar_pedido.html", erro=erro)
 
