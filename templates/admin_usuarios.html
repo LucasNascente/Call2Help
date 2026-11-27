@@ -40,7 +40,7 @@
         <span>{{ (u.empresa or 'Sem empresa') if clientes else perfis[u.perfil] }}</span>
         <div class="horizontal">
             <a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}"
-               aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if clientes else 'Corrigir nome' }}</a>
+               aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if clientes else 'Editar técnico' if u.perfil == 'tecnico' else 'Corrigir nome' }}</a>
         </div>
     </div>
     {% endfor %}

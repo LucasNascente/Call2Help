@@ -15,6 +15,12 @@
     </select></label>
     <p class="ajuda">A empresa define quais chamados o cliente pode consultar.</p>
     {% endif %}
+    {% if usuario.perfil == 'tecnico' %}
+    <label class="campo">Nível técnico<select name="nivel_tecnico">
+        {% for n in (1,2,3) %}<option value="{{ n }}"{% if usuario.nivel_tecnico == n %} selected{% endif %}>N{{ n }}</option>{% endfor %}
+    </select></label>
+    <label class="campo">Especialidades<input name="especialidades" maxlength="160" placeholder="Ex.: Redes, impressoras" value="{{ request.form.get('especialidades', usuario.especialidades) }}"></label>
+    {% endif %}
     <button class="botao primario">Salvar alterações</button>
 </form>
 {% endblock %}

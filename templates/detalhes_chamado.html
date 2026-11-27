@@ -61,7 +61,7 @@
                     <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
                     {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
                 {% endif %}
-                <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}</dd></div>
+                <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}{% if chamado.nivel_responsavel %} · N{{ chamado.nivel_responsavel }}{% endif %}</dd></div>
                 {% if demo %}
                     <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
                     <div><dt>Empresa</dt><dd>Empresa de exemplo</dd></div>
@@ -91,8 +91,8 @@
                         <select id="tecnico_id" name="tecnico_id" required>
                             <option value="">Selecione um técnico</option>
                             {% for tecnico in tecnicos %}
-                                <option value="{{ tecnico.id }}"{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
-                                    {{ tecnico.nome }} ({{ tecnico.ativos }} em atendimento)
+                                <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
+                                    N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento)
                                 </option>
                             {% endfor %}
                         </select>
@@ -100,6 +100,12 @@
                     <button class="botao primario" type="submit">
                         {{ 'Redistribuir' if chamado.tecnico_id else 'Atribuir' }}
                     </button>
+                    {% if chamado.tecnico_id and chamado.nivel_responsavel < 3 %}
+                    <label class="campo">Motivo do escalonamento
+                        <input name="motivo_escalonamento" maxlength="500" placeholder="Preencha para encaminhar a um nível superior">
+                    </label>
+                    <button class="botao" name="acao" value="escalonar">Escalonar para o técnico selecionado</button>
+                    {% endif %}
                 </form>
             </section>
         {% endif %}

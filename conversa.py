@@ -17,7 +17,10 @@ def listar_historico(conexao, chamado_id):
             FROM chamados c LEFT JOIN usuarios u ON u.id=c.autor_id
             WHERE c.id=%(chamado)s
             UNION ALL
-            SELECT a.criado_em, 1, a.id, concat('Atendimento atribuído a ', t.nome, '.'), NULL, NULL
+            SELECT a.criado_em, 1, a.id,
+                   CASE WHEN a.motivo_escalonamento IS NULL THEN concat('Atendimento atribuído a ', t.nome, '.')
+                        ELSE concat('Chamado escalonado para ', t.nome, '. Motivo: ', a.motivo_escalonamento)
+                   END, NULL, NULL
             FROM atribuicoes_chamados a JOIN usuarios t ON t.id=a.tecnico_id
             WHERE a.chamado_id=%(chamado)s
             UNION ALL

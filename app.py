@@ -221,6 +221,7 @@ def detalhes_chamado(chamado_id):
             f"""
             SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
                    c.local_atendimento, e.nome AS empresa, c.foto_problema IS NOT NULL AS tem_foto,
+                   c.nivel_exigido, u.nivel_tecnico AS nivel_responsavel,
                    s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                    c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
                    autor.email AS email_contato, autor.telefone AS telefone_contato,
@@ -293,13 +294,13 @@ def detalhes_chamado(chamado_id):
         if perfil == "gestor" and chamado["status"] in ("Aberto", "Em atendimento"):
             tecnicos = conexao.execute(
                 """
-                SELECT u.id, u.nome, count(c.id) AS ativos
+                SELECT u.id, u.nome, u.nivel_tecnico, u.especialidades, count(c.id) AS ativos
                 FROM usuarios AS u
                 LEFT JOIN chamados AS c
                     ON c.tecnico_id = u.id AND c.status = 'Em atendimento'
                 WHERE u.perfil = 'tecnico'
                 GROUP BY u.id
-                ORDER BY ativos, u.nome, u.id
+                ORDER BY u.nivel_tecnico, ativos, u.nome, u.id
                 """
             ).fetchall()
             if tecnicos:
@@ -596,39 +597,53 @@ def atribuir_chamado(chamado_id):
         abort(403)
 
     tecnico_id = request.form.get("tecnico_id", type=int)
+    escalonar = request.form.get("acao") == "escalonar"
+    motivo = request.form.get("motivo_escalonamento", "").strip() if escalonar else None
+    if escalonar and not 1 <= len(motivo) <= 500:
+        abort(400, description="Informe por que o chamado precisa de um nível superior.")
     with psycopg.connect() as conexao:
         tecnico = conexao.execute(
-            "SELECT id FROM usuarios WHERE id = %s AND perfil = 'tecnico' FOR SHARE",
+            "SELECT nivel_tecnico FROM usuarios WHERE id = %s AND perfil = 'tecnico' FOR SHARE",
             (tecnico_id,),
         ).fetchone()
         if tecnico is None:
             abort(400, description="Selecione um técnico cadastrado.")
 
         chamado = conexao.execute(
-            "SELECT status, tecnico_id FROM chamados WHERE id = %s FOR UPDATE",
+            """SELECT c.status, c.tecnico_id, c.nivel_exigido, coalesce(u.nivel_tecnico, 1)
+               FROM chamados c LEFT JOIN usuarios u ON u.id=c.tecnico_id
+               WHERE c.id=%s FOR UPDATE OF c""",
             (chamado_id,),
         ).fetchone()
         if chamado is None:
             abort(404)
-        status, tecnico_atual = chamado
+        status, tecnico_atual, nivel_exigido, nivel_atual = chamado
         if status not in ("Aberto", "Em atendimento"):
             abort(409, description="Este chamado está fora da fila de atendimento.")
+
+        nivel_destino = tecnico[0]
+        if escalonar:
+            if tecnico_atual is None or nivel_destino <= max(nivel_atual, nivel_exigido):
+                abort(400, description="Selecione um técnico de nível superior ao atual.")
+            nivel_exigido = nivel_destino
+        elif nivel_destino < nivel_exigido:
+            abort(400, description=f"O chamado exige um técnico de nível N{nivel_exigido} ou superior.")
 
         if tecnico_atual != tecnico_id or status != "Em atendimento":
             conexao.execute(
                 """
                 UPDATE chamados
-                SET tecnico_id = %s, status = 'Em atendimento'
+                SET tecnico_id = %s, status = 'Em atendimento', nivel_exigido = %s
                 WHERE id = %s
                 """,
-                (tecnico_id, chamado_id),
+                (tecnico_id, nivel_exigido, chamado_id),
             )
             conexao.execute(
                 """
-                INSERT INTO atribuicoes_chamados (chamado_id, gestor_id, tecnico_id)
-                VALUES (%s, %s, %s)
+                INSERT INTO atribuicoes_chamados (chamado_id, gestor_id, tecnico_id, motivo_escalonamento)
+                VALUES (%s, %s, %s, %s)
                 """,
-                (chamado_id, g.usuario["id"], tecnico_id),
+                (chamado_id, g.usuario["id"], tecnico_id, motivo),
             )
 
     flash("Chamado atualizado.")
