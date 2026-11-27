@@ -32,7 +32,7 @@ def login():
                 """
                 SELECT u.id, u.senha_hash, u.perfil
                 FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
-                WHERE u.email = %s AND u.perfil IN ('administrador', 'cliente', 'gestor', 'tecnico')
+                WHERE u.email = %s AND u.perfil IN ('administrador', 'cliente', 'gestor', 'tecnico', 'logistica')
                   AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
                 """,
                 (email,),
@@ -49,15 +49,12 @@ def login():
                 "cliente": "cliente_id",
                 "gestor": "gestor_id",
                 "tecnico": "tecnico_id",
+                "logistica": "logistica_id",
             }
             perfil = usuario["perfil"]
             session[chave_por_perfil[perfil]] = usuario["id"]
 
-            destino = (
-                "acesso.pedidos_pendentes"
-                if perfil == "administrador"
-                else "acesso.login"
-            )
+            destino = {"administrador": "acesso.pedidos_pendentes", "logistica": "logistica.estoque"}.get(perfil, "acesso.login")
             return redirect(url_for(destino), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
@@ -168,7 +165,7 @@ def decidir_solicitacao(pedido_id):
 def sair():
     if not any(
         chave in session
-        for chave in ("admin_id", "cliente_id", "gestor_id", "tecnico_id")
+        for chave in ("admin_id", "cliente_id", "gestor_id", "tecnico_id", "logistica_id")
     ):
         return redirect(url_for("acesso.login"), code=303)
 
@@ -251,7 +248,7 @@ def criar_admin():
 
 # Cria uma conta de gestor ou técnico pelo terminal do Flask.
 @acesso.cli.command("criar-equipe")
-@click.argument("perfil", type=click.Choice(["gestor", "tecnico"]))
+@click.argument("perfil", type=click.Choice(["gestor", "tecnico", "logistica"]))
 def criar_equipe(perfil):
     cadastrar_conta_interna(perfil)
 
@@ -270,7 +267,7 @@ def cadastrar_conta_interna(perfil):
 
 
 def criar_conta_interna(nome, email, senha, perfil):
-    if perfil not in {"administrador", "tecnico", "gestor"}:
+    if perfil not in {"administrador", "tecnico", "gestor", "logistica"}:
         raise ValueError("Selecione um perfil válido.")
     if not 1 <= len(nome) <= 120:
         raise ValueError("Informe um nome com até 120 caracteres.")

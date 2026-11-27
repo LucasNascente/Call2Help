@@ -4,8 +4,9 @@
 {% set admin = session.get('admin_id') %}
 {% set gestor = session.get('gestor_id') %}
 {% set tecnico = session.get('tecnico_id') %}
+{% set logistica = session.get('logistica_id') %}
 {% set rota = request.endpoint %}
-{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha') or (not (cliente or admin or gestor or tecnico) and rota in ('inicio','acesso.login'))) %}
+{% set publica = not visual and (rota in ('acesso.solicitar_acesso','acesso.ativar_conta','acesso.identificar_pedido','acesso.definir_senha') or (not (cliente or admin or gestor or tecnico or logistica) and rota in ('inicio','acesso.login'))) %}
 {% set pessoa = avatar_da_sessao() if not visual and not publica else none %}
 {% set foto_atual = url_for('perfil.foto') if pessoa and pessoa.tem_foto else none %}
 {% if visual %}
@@ -26,6 +27,10 @@
     {% elif gestor %}
         {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
                         ('campo.equipamentos',url_for('campo.equipamentos'),'local','Equipamentos'),
+                        ('logistica.estoque',url_for('logistica.estoque'),'arquivo','Estoque'),
+                        ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
+    {% elif logistica %}
+        {% set itens = [('logistica.estoque',url_for('logistica.estoque'),'arquivo','Estoque'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif tecnico %}
         {% set itens = [('meus_atendimentos',url_for('meus_atendimentos'),'ticket','Meus atendimentos'),
@@ -62,7 +67,7 @@
         <nav aria-label="Navegação principal" class="menu">{{ menu(itens, ativo) }}</nav>
         <div class="conta-lateral">
             <span class="avatar">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</span>
-            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Visitante' }}</strong>
+            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Logística' if logistica else 'Visitante' }}</strong>
             {% if visual %}<small>Cliente de exemplo</small>{% endif %}</div>
         </div>
     </aside>

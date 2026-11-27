@@ -95,7 +95,14 @@ def equipamento(equipamento_id):
                ) r ON true WHERE c.equipamento_id=%s ORDER BY c.criado_em DESC, c.id DESC""",
             (equipamento_id,),
         ).fetchall()
-    return render_template("equipamento.html", item=item, historico=historico)
+        instalacoes = db.execute(
+            """SELECT p.pn, p.nome, r.quantidade, r.chamado_id,
+                      r.finalizado_em AT TIME ZONE 'America/Sao_Paulo' AS horario
+               FROM retiradas_pecas r JOIN pecas p ON p.id=r.peca_id
+               WHERE r.equipamento_id=%s AND r.destino='Instalada'
+               ORDER BY r.finalizado_em DESC, r.id DESC""", (equipamento_id,),
+        ).fetchall()
+    return render_template("equipamento.html", item=item, historico=historico, instalacoes=instalacoes)
 
 
 def vincular_equipamento(db, chamado):

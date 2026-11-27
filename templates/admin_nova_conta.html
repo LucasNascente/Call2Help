@@ -11,7 +11,7 @@
     <label class="campo">E-mail<input type="email" name="email" maxlength="254" required value="{{ request.form.get('email','') }}"></label>
     <label class="campo">Perfil<select name="perfil" required>
         <option value="">Selecione um perfil</option>
-        {% for valor, rotulo in [('tecnico','Técnico'),('gestor','Gestor')] %}
+        {% for valor, rotulo in [('tecnico','Técnico'),('gestor','Gestor'),('logistica','Logística')] %}
         <option value="{{ valor }}"{% if request.form.get('perfil') == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
     </select></label>
     {{ senha('senha','Senha da conta', true, true) }}

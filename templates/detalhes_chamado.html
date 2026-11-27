@@ -82,7 +82,7 @@
         </section>
 
         {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) %}
-        <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a></section>
+        <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a> <a class="botao" href="{{ url_for('logistica.chamado_pecas', chamado_id=chamado.id) }}">Peças</a></section>
         {% endif %}
 
         {% if tecnicos|default([]) %}

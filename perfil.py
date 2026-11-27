@@ -12,7 +12,7 @@ from senhas import REGRA_SENHA, senha_valida
 
 
 perfil = Blueprint("perfil", __name__)
-CHAVES = {"administrador": "admin_id", "gestor": "gestor_id", "tecnico": "tecnico_id", "cliente": "cliente_id"}
+CHAVES = {"administrador": "admin_id", "gestor": "gestor_id", "tecnico": "tecnico_id", "cliente": "cliente_id", "logistica": "logistica_id"}
 
 
 def identidade():

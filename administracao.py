@@ -110,7 +110,7 @@ def clientes():
 
 def listar_contas(*, clientes):
     busca = request.args.get("q", "").strip()
-    papeis = ["cliente"] if clientes else ["gestor", "tecnico"]
+    papeis = ["cliente"] if clientes else ["gestor", "tecnico", "logistica"]
     papel = request.args.get("perfil", "") if not clientes else ""
     if papel not in papeis:
         papel = ""
@@ -140,8 +140,8 @@ def nova_conta():
     erro = ""
     if request.method == "POST":
         try:
-            if request.form.get("perfil") not in {"tecnico", "gestor"}:
-                raise ValueError("Selecione Técnico ou Gestor.")
+            if request.form.get("perfil") not in {"tecnico", "gestor", "logistica"}:
+                raise ValueError("Selecione Técnico, Gestor ou Logística.")
             criar_conta_interna(
                 request.form.get("nome", "").strip(),
                 request.form.get("email", "").strip().lower(),

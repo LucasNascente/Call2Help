@@ -14,4 +14,10 @@
     </article>
     {% else %}<p>Nenhum chamado vinculado a este equipamento.</p>{% endfor %}
 </section>
+<section class="leitura cartao perfil-cartao pilha">
+    <h2>Peças instaladas</h2>
+    {% for p in instalacoes %}
+        <p><strong>{{ p.pn }} · {{ p.nome }}</strong><br><small>{{ p.quantidade }} un. · {{ p.horario.strftime('%d/%m/%Y') }} · Chamado #{{ p.chamado_id }}</small></p>
+    {% else %}<p>Nenhuma peça instalada neste equipamento.</p>{% endfor %}
+</section>
 {% endblock %}

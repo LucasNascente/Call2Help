@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Peças do chamado{% endblock %}{% block caminho %}Peças do chamado{% endblock %}
+{% macro token() %}<input type="hidden" name="token_pecas" value="{{ session.token_pecas }}">{% endmacro %}
+{% block conteudo %}
+<a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=chamado.id) }}">Voltar ao chamado #{{ chamado.id }}</a>
+<header class="cabecalho"><h1>Peças do chamado</h1><p>{{ chamado.titulo }} · {{ chamado.equipamento or 'Sem equipamento vinculado' }}</p></header>
+<div class="leitura pilha">
+    {% if chamado.status == 'Em atendimento' and pecas %}
+    <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
+        <h2>Retirar peça</h2>
+        <label class="campo">Peça<select name="pn" required>
+            {% for p in pecas %}<option value="{{ p.pn }}">{{ p.pn }} · {{ p.nome }} ({{ p.estoque }} disponíveis)</option>{% endfor %}
+        </select></label>
+        <label class="campo">Quantidade<input name="quantidade" type="number" min="1" max="100000" required></label>
+        <button class="botao primario" name="acao" value="retirar">Retirar do estoque</button>
+    </form>
+    {% endif %}
+    <section class="cartao perfil-cartao pilha">
+        <h2>Retiradas e instalações</h2>
+        {% for r in retiradas %}
+        <div class="pilha">
+            <strong>{{ r.pn }} · {{ r.nome }} · {{ r.quantidade }} un.</strong>
+            <span>{{ r.destino or 'Retirada' }} · {{ r.responsavel }}{% if r.equipamento %} · {{ r.equipamento }}{% endif %}</span>
+            {% if not r.destino %}
+            <form class="horizontal" method="post">{{ token() }}
+                <input type="hidden" name="retirada_id" value="{{ r.id }}">
+                {% if chamado.equipamento_id and chamado.status == 'Em atendimento' %}<button class="botao" name="acao" value="instalar">Registrar instalação</button>{% endif %}
+                <button class="botao" name="acao" value="devolver">Devolver ao estoque</button>
+            </form>
+            {% endif %}
+        </div>
+        {% else %}<p>Nenhuma retirada registrada.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}
