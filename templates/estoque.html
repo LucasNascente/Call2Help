@@ -3,7 +3,7 @@
 {% macro token() %}<input type="hidden" name="token_pecas" value="{{ session.token_pecas }}">{% endmacro %}
 {% block conteudo %}
 <header class="cabecalho"><h1>Estoque de peças</h1></header>
-<div class="leitura pilha">
+<div class="pilha portal-grade">
     <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
         <h2>Cadastrar peça</h2>
         <label class="campo">Código da peça (PN)<input name="pn" maxlength="80" required></label>

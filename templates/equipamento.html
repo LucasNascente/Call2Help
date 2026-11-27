@@ -3,7 +3,8 @@
 {% block conteudo %}
 {% if g.campo_gestor %}<a class="voltar" href="{{ url_for('campo.equipamentos') }}">Voltar para equipamentos</a>{% endif %}
 <header class="cabecalho"><h1>{{ item.nome }}</h1><p>{{ item.empresa }} · {{ item.patrimonio }}{% if item.local %} · {{ item.local }}{% endif %}</p></header>
-<section class="leitura cartao perfil-cartao pilha">
+<div class="pilha portal-grade">
+<section class="cartao perfil-cartao pilha">
     <h2>Histórico de manutenção</h2>
     {% for c in historico %}
     <article>
@@ -14,10 +15,11 @@
     </article>
     {% else %}<p>Nenhum chamado vinculado a este equipamento.</p>{% endfor %}
 </section>
-<section class="leitura cartao perfil-cartao pilha">
+<section class="cartao perfil-cartao pilha">
     <h2>Peças instaladas</h2>
     {% for p in instalacoes %}
         <p><strong>{{ p.pn }} · {{ p.nome }}</strong><br><small>{{ p.quantidade }} un. · {{ p.horario.strftime('%d/%m/%Y') }} · Chamado #{{ p.chamado_id }}</small></p>
     {% else %}<p>Nenhuma peça instalada neste equipamento.</p>{% endfor %}
 </section>
+</div>
 {% endblock %}

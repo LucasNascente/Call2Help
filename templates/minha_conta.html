@@ -7,7 +7,7 @@
     <input type="hidden" name="acao" value="{{ operacao }}">
 {% endmacro %}
 {% block conteudo %}
-<div class="leitura pilha">
+<div class="pilha portal-grade portal-perfil">
     <header class="cabecalho pessoa">
         {% if usuario.tem_foto %}<img class="foto-perfil" src="{{ url_for('perfil.foto') }}" alt="Foto de perfil">
         {% else %}<span class="avatar">{{ usuario.nome[:1]|upper }}</span>{% endif %}

@@ -22,6 +22,7 @@
 </header>
 
 <div class="detalhe">
+    {% if not demo %}<div class="detalhe-principal">{% endif %}
     <section class="descricao">
         <h2>Descrição</h2>
         <p class="texto-livre">{{ chamado.descricao }}</p>
@@ -42,105 +43,8 @@
         {% endif %}
     </section>
 
-    <aside class="detalhe-lado">
-        <section>
-            <h2>Detalhes</h2>
-            <dl class="metadados">
-                <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
-                {% if not demo %}
-                <div><dt>Prazo de resolução</dt>
-                    <dd>
-                        {% if chamado.sla_prazo %}
-                            <time datetime="{{ chamado.sla_prazo.isoformat() }}">{{ chamado.sla_prazo.strftime('%d/%m/%Y às %H:%M') }}</time>
-                            <br><small>{{ chamado.sla_horas }} h corridas{% if chamado.sla_situacao %} · {{ chamado.sla_situacao }}{% endif %}</small>
-                        {% else %}Sem dados de impacto{% endif %}
-                    </dd>
-                </div>
-                {% endif %}
-                {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) and chamado.email_contato %}
-                    <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
-                    {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
-                {% endif %}
-                <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}{% if chamado.nivel_responsavel %} · N{{ chamado.nivel_responsavel }}{% endif %}</dd></div>
-                {% if demo %}
-                    <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
-                    <div><dt>Empresa</dt><dd>Empresa de exemplo</dd></div>
-                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local }}</dd></div>
-                {% else %}
-                    <div><dt>Empresa</dt><dd>{{ chamado.empresa or 'Não informada' }}</dd></div>
-                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local_atendimento or 'Não informado' }}</dd></div>
-                    <div>
-                        <dt>Impacto</dt>
-                        <dd>{{ {'pessoa': 'Uma pessoa', 'equipe': 'Uma equipe', 'unidade': 'Toda a filial ou loja'}.get(chamado.impacto, 'Sem dados') }}</dd>
-                    </div>
-                    <div>
-                        <dt>Atividade continua</dt>
-                        <dd>{{ 'Sem dados' if chamado.atividade_continua is none else 'Sim' if chamado.atividade_continua else 'Não' }}</dd>
-                    </div>
-                {% endif %}
-            </dl>
-        </section>
 
-        {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) %}
-        <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a> <a class="botao" href="{{ url_for('logistica.chamado_pecas', chamado_id=chamado.id) }}">Peças</a></section>
-        {% endif %}
-
-        {% if tecnicos|default([]) %}
-            <section>
-                <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
-                <form class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}">
-                    <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
-                    <div class="campo">
-                        <label for="tecnico_id">Técnico responsável</label>
-                        <select id="tecnico_id" name="tecnico_id" required>
-                            <option value="">Selecione um técnico</option>
-                            {% for tecnico in tecnicos %}
-                                <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
-                                    N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento)
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <button class="botao primario" type="submit">
-                        {{ 'Redistribuir' if chamado.tecnico_id else 'Atribuir' }}
-                    </button>
-                    {% if chamado.tecnico_id and chamado.nivel_responsavel < 3 %}
-                    <label class="campo">Motivo do escalonamento
-                        <input name="motivo_escalonamento" maxlength="500" placeholder="Preencha para encaminhar a um nível superior">
-                    </label>
-                    <button class="botao" name="acao" value="escalonar">Escalonar para o técnico selecionado</button>
-                    {% endif %}
-                </form>
-            </section>
-        {% endif %}
-
-        {% if demo %}
-            <section>
-                <h2>Participantes</h2>
-                <ul class="pessoas">
-                    <li>
-                        <span class="avatar mini">LR</span>
-                        <strong>Lucas Rocha</strong>
-                        <small>{{ 'Convidado' if chamado.convidado else 'Autor' }}</small>
-                    </li>
-                    <li>
-                        <span class="avatar mini">MS</span>
-                        <strong>Maria Santos</strong>
-                        <small>{{ 'Autora' if chamado.convidado else 'Convidada' }}</small>
-                    </li>
-                </ul>
-                {% if not chamado.convidado %}
-                    <button class="link exemplo-inativo" type="button" disabled>
-                        {{ icone('mais') }}Convidar participante
-                    </button>
-                {% endif %}
-            </section>
-            {% if not chamado.convidado %}
-                <button class="botao exemplo-inativo" type="button" disabled>Encerrar chamado</button>
-            {% endif %}
-        {% endif %}
-    </aside>
-
+    {% if demo or relatorio or token_resolucao or historico is not none %}
     <div class="detalhe-atividades">
         {% if not demo and (relatorio or token_resolucao) %}
             <section class="conversa">
@@ -255,5 +159,105 @@
             {% include 'conversa_chamado.html' %}
         {% endif %}
     </div>
+    {% endif %}
+    {% if not demo %}</div>{% endif %}
+    <aside class="detalhe-lado">
+        <section>
+            <h2>Detalhes</h2>
+            <dl class="metadados">
+                <div><dt>Prioridade</dt><dd>{{ grau(prioridade) }}</dd></div>
+                {% if not demo %}
+                <div><dt>Prazo de resolução</dt>
+                    <dd>
+                        {% if chamado.sla_prazo %}
+                            <time datetime="{{ chamado.sla_prazo.isoformat() }}">{{ chamado.sla_prazo.strftime('%d/%m/%Y às %H:%M') }}</time>
+                            <br><small>{{ chamado.sla_horas }} h corridas{% if chamado.sla_situacao %} · {{ chamado.sla_situacao }}{% endif %}</small>
+                        {% else %}Sem dados de impacto{% endif %}
+                    </dd>
+                </div>
+                {% endif %}
+                {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) and chamado.email_contato %}
+                    <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
+                    {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
+                {% endif %}
+                <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}{% if chamado.nivel_responsavel %} · N{{ chamado.nivel_responsavel }}{% endif %}</dd></div>
+                {% if demo %}
+                    <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
+                    <div><dt>Empresa</dt><dd>Empresa de exemplo</dd></div>
+                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local }}</dd></div>
+                {% else %}
+                    <div><dt>Empresa</dt><dd>{{ chamado.empresa or 'Não informada' }}</dd></div>
+                    <div><dt>Local de atendimento</dt><dd>{{ chamado.local_atendimento or 'Não informado' }}</dd></div>
+                    <div>
+                        <dt>Impacto</dt>
+                        <dd>{{ {'pessoa': 'Uma pessoa', 'equipe': 'Uma equipe', 'unidade': 'Toda a filial ou loja'}.get(chamado.impacto, 'Sem dados') }}</dd>
+                    </div>
+                    <div>
+                        <dt>Atividade continua</dt>
+                        <dd>{{ 'Sem dados' if chamado.atividade_continua is none else 'Sim' if chamado.atividade_continua else 'Não' }}</dd>
+                    </div>
+                {% endif %}
+            </dl>
+        </section>
+
+        {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) %}
+        <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a> <a class="botao" href="{{ url_for('logistica.chamado_pecas', chamado_id=chamado.id) }}">Peças</a></section>
+        {% endif %}
+
+        {% if tecnicos|default([]) %}
+            <section>
+                <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
+                <form class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}">
+                    <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
+                    <div class="campo">
+                        <label for="tecnico_id">Técnico responsável</label>
+                        <select id="tecnico_id" name="tecnico_id" required>
+                            <option value="">Selecione um técnico</option>
+                            {% for tecnico in tecnicos %}
+                                <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == chamado.tecnico_id %} selected{% endif %}>
+                                    N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="botao primario" type="submit">
+                        {{ 'Redistribuir' if chamado.tecnico_id else 'Atribuir' }}
+                    </button>
+                    {% if chamado.tecnico_id and chamado.nivel_responsavel < 3 %}
+                    <label class="campo">Motivo do escalonamento
+                        <input name="motivo_escalonamento" maxlength="500" placeholder="Preencha para encaminhar a um nível superior">
+                    </label>
+                    <button class="botao" name="acao" value="escalonar">Escalonar para o técnico selecionado</button>
+                    {% endif %}
+                </form>
+            </section>
+        {% endif %}
+
+        {% if demo %}
+            <section>
+                <h2>Participantes</h2>
+                <ul class="pessoas">
+                    <li>
+                        <span class="avatar mini">LR</span>
+                        <strong>Lucas Rocha</strong>
+                        <small>{{ 'Convidado' if chamado.convidado else 'Autor' }}</small>
+                    </li>
+                    <li>
+                        <span class="avatar mini">MS</span>
+                        <strong>Maria Santos</strong>
+                        <small>{{ 'Autora' if chamado.convidado else 'Convidada' }}</small>
+                    </li>
+                </ul>
+                {% if not chamado.convidado %}
+                    <button class="link exemplo-inativo" type="button" disabled>
+                        {{ icone('mais') }}Convidar participante
+                    </button>
+                {% endif %}
+            </section>
+            {% if not chamado.convidado %}
+                <button class="botao exemplo-inativo" type="button" disabled>Encerrar chamado</button>
+            {% endif %}
+        {% endif %}
+    </aside>
 </div>
 {% endblock %}

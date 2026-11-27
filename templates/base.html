@@ -82,7 +82,7 @@
         <div class="acoes-topo">{{ tema() }}<a class="avatar avatar-topo" href="{{ itens[-1][1] }}" aria-label="Abrir perfil">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</a></div>
     </header>
 {% endif %}
-<main id="conteudo" tabindex="-1" class="{{ 'main-publico' if publica else 'main-portal' }}">
+<main id="conteudo" tabindex="-1" class="{{ 'main-publico' if publica else 'main-portal' }}{% if not publica and not visual %} portal-real{% endif %}">
 {% if visual %}{% include 'previa/aviso.html' %}{% else %}
     {% for mensagem in get_flashed_messages() %}<div class="aviso sucesso" role="status">{{ icone('ok') }}{{ mensagem }}</div>{% endfor %}
 {% endif %}

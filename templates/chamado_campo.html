@@ -4,7 +4,7 @@
 {% block conteudo %}
 <a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=item.id) }}">Voltar ao chamado #{{ item.id }}</a>
 <header class="cabecalho"><h1>Equipamento e visitas</h1><p>{{ item.titulo }}</p></header>
-<div class="leitura pilha">
+<div class="pilha portal-grade">
     <section class="cartao perfil-cartao pilha">
         <h2>Equipamento</h2>
         {% if item.equipamento_id %}<a href="{{ url_for('campo.equipamento', equipamento_id=item.equipamento_id) }}">{{ item.equipamento }}</a>

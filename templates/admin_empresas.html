@@ -3,7 +3,7 @@
 {% block conteudo %}
 <header class="cabecalho"><h1>Empresas clientes</h1></header>
 {% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
-<div class="leitura pilha">
+<div class="pilha portal-grade">
     <form class="cartao perfil-cartao pilha" method="post">
         <h2>Cadastrar empresa</h2>
         <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
