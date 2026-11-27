@@ -14,9 +14,11 @@
     <button type="button" data-tema="escuro" aria-label="Tema escuro" title="Tema escuro" aria-pressed="false">{{ icone('lua') }}</button>
 </div>
 {%- endmacro %}
-{% macro menu(itens, ativo) -%}
+{% macro menu(itens, ativo, celular=false) -%}
+{% set rotulos_celular = {'Solicitações':'Pedidos','Empresas clientes':'Empresas','Fila de chamados':'Fila','Meus atendimentos':'Atendimentos'} %}
 {% for rota, destino, simbolo, rotulo in itens %}
-<a href="{{ destino }}" {% if ativo == rota %}aria-current="page"{% endif %}>{{ icone(simbolo) }}<span>{{ rotulo }}</span>
+{% set visivel = rotulos_celular.get(rotulo, rotulo) if celular else rotulo %}
+<a href="{{ destino }}"{% if ativo == rota %} aria-current="page"{% endif %}{% if visivel != rotulo %} aria-label="{{ rotulo }}"{% endif %}>{{ icone(simbolo) }}<span>{{ visivel }}</span>
 </a>
 {% endfor %}
 {%- endmacro %}

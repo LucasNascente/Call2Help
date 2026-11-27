@@ -24,9 +24,11 @@ def identidade():
 
 @perfil.before_app_request
 def abrir_perfil_autenticado():
-    # Os atalhos existentes para início e login também abrem o perfil real.
-    if request.method == "GET" and request.endpoint in {"inicio", "acesso.login"}:
-        if not request.args.get("visual") and identidade()[0] is not None:
+    # O início abre o painel; o endereço de login autenticado preserva o atalho ao perfil.
+    if request.method == "GET" and identidade()[0] is not None and not request.args.get("visual"):
+        if request.endpoint == "inicio":
+            return redirect(url_for("painel.inicio"))
+        if request.endpoint == "acesso.login":
             return redirect(url_for("perfil.conta"))
 
 

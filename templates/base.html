@@ -38,12 +38,15 @@
                         ('equipe_gestor',url_for('equipe_gestor'),'participantes','Equipe'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% endif %}
+    {% if cliente or admin or gestor or tecnico or logistica %}
+        {% set itens = [('painel.inicio',url_for('painel.inicio'),'inicio','Início')] + itens %}
+    {% endif %}
     {% if rota == 'administracao.editar_usuario' %}
         {% set ativo = destino %}
     {% elif rota == 'administracao.nova_conta' %}
         {% set ativo = 'administracao.equipe' %}
     {% elif rota == 'detalhes_chamado' %}
-        {% set ativo = itens[0][0] %}
+        {% set ativo = 'fila_chamados' if gestor else 'meus_atendimentos' if tecnico else 'meus_chamados' %}
     {% else %}
         {% set ativo = 'acesso.login' if rota in ('inicio', 'perfil.conta') else rota %}
     {% endif %}
@@ -85,5 +88,5 @@
 {% endif %}
 {% block conteudo %}{% endblock %}
 </main>
-{% if not publica %}<nav class="menu-inferior" aria-label="Navegação no celular">{{ menu(itens, ativo) }}</nav>{% endif %}
+{% if not publica %}<nav class="menu-inferior" aria-label="Navegação no celular">{{ menu(itens, ativo, celular=true) }}</nav>{% endif %}
 </body></html>

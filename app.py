@@ -17,6 +17,7 @@ from fotos import preparar_foto, resposta_foto
 from perfil import perfil as perfil_conta
 from campo import campo
 from logistica import logistica
+from painel import painel
 
 
 load_dotenv()
@@ -27,6 +28,7 @@ app.register_blueprint(administracao)
 app.register_blueprint(perfil_conta)
 app.register_blueprint(campo)
 app.register_blueprint(logistica)
+app.register_blueprint(painel)
 
 
 # As rotas de chamados consultam o perfil atual da conta antes de acessar dados.

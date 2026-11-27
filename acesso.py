@@ -54,8 +54,7 @@ def login():
             perfil = usuario["perfil"]
             session[chave_por_perfil[perfil]] = usuario["id"]
 
-            destino = {"administrador": "acesso.pedidos_pendentes", "logistica": "logistica.estoque"}.get(perfil, "acesso.login")
-            return redirect(url_for(destino), code=303)
+            return redirect(url_for("painel.inicio"), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
         erro = "E-mail ou senha inválidos."
