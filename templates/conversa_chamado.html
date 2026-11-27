@@ -1,5 +1,23 @@
 <section class="conversa" aria-labelledby="titulo-conversa">
     <h2 id="titulo-conversa">Conversa e histórico</h2>
+    {% if pode_convidar %}
+    <details>
+        <summary>Participantes da conversa</summary>
+        <form class="compositor pilha" method="post" action="{{ url_for('participantes_chamado', chamado_id=chamado.id) }}">
+            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
+            <label class="campo">E-mail do colega da empresa<input type="email" name="email" maxlength="254" required></label>
+            <button class="botao" name="acao" value="convidar">Convidar</button>
+        </form>
+        {% for pessoa in convidados %}
+        <form class="horizontal" method="post" action="{{ url_for('participantes_chamado', chamado_id=chamado.id) }}">
+            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
+            <input type="hidden" name="cliente_id" value="{{ pessoa.id }}">
+            <span>{{ pessoa.nome }} · {{ pessoa.email }}</span>
+            <button class="botao pequeno" name="acao" value="remover">Remover acesso</button>
+        </form>
+        {% endfor %}
+    </details>
+    {% endif %}
     <ol class="linha-tempo">
         {% for evento in historico %}
             {% set data %}<time datetime="{{ evento.quando.isoformat() }}">{{ evento.horario.strftime('%d/%m/%Y às %H:%M') }}</time>{% endset %}
@@ -9,7 +27,8 @@
                     <div class="balao">
                         <div class="remetente"><strong>{{ evento.nome }}</strong></div>
                         {{ data }}
-                        <p class="texto-livre">{{ evento.texto }}</p>
+                        {% if evento.texto %}<p class="texto-livre">{{ evento.texto }}</p>{% endif %}
+                        {% if evento.anexo_nome %}<p><a href="{{ url_for('baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id) }}">{{ evento.anexo_nome }}</a></p>{% endif %}
                     </div>
                 </li>
             {% else %}
@@ -21,12 +40,15 @@
         {% endfor %}
     </ol>
     {% if token_mensagem %}
-        <form class="compositor" method="post" action="{{ url_for('enviar_mensagem', chamado_id=chamado.id) }}">
+        <form class="compositor" method="post" enctype="multipart/form-data" action="{{ url_for('enviar_mensagem', chamado_id=chamado.id) }}">
             <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <div class="campo">
                 <label for="mensagem">Nova mensagem</label>
                 <small id="ajuda-mensagem">Esta conversa é opcional. Use para enviar dúvidas, novidades ou detalhes que ajudem no atendimento.</small>
-                <textarea id="mensagem" name="mensagem" rows="3" maxlength="4000" placeholder="Ex.: O monitor funciona com outro cabo?" aria-describedby="ajuda-mensagem" required></textarea>
+                <textarea id="mensagem" name="mensagem" rows="3" maxlength="4000" placeholder="Ex.: O monitor funciona com outro cabo?" aria-describedby="ajuda-mensagem"></textarea>
+                <label for="anexo">Foto ou PDF</label>
+                <input id="anexo" type="file" name="anexo" accept="image/jpeg,image/png,image/webp,application/pdf">
+                <small>Fotos até 3 MB. PDF até 5 MB.</small>
             </div>
             <div class="compositor-acao">
                 <button class="botao primario pequeno" type="submit">Enviar mensagem</button>

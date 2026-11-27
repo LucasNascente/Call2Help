@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 
 from acesso import acesso
 from administracao import administracao
-from conversa import listar_historico, participantes_da_conversa
+from conversa import ler_anexo, listar_historico, participantes_da_conversa
 from fotos import preparar_foto, resposta_foto
 from perfil import perfil as perfil_conta
 
@@ -31,6 +31,8 @@ PERFIS_POR_ROTA = {
     "meus_chamados": {"cliente"},
     "detalhes_chamado": {"cliente", "gestor", "tecnico"},
     "enviar_mensagem": {"cliente", "tecnico"},
+    "participantes_chamado": {"cliente"},
+    "baixar_anexo_mensagem": {"cliente", "tecnico", "gestor"},
     "foto_chamado": {"cliente", "gestor", "tecnico"},
     "fila_chamados": {"gestor"},
     "atribuir_chamado": {"gestor"},
@@ -170,12 +172,14 @@ def meus_chamados():
     with psycopg.connect(row_factory=dict_row) as conexao:
         chamados = conexao.execute(
             """
-            SELECT id, titulo
-            FROM chamados
-            WHERE empresa_id = %s
-            ORDER BY id DESC
+            SELECT c.id, c.titulo,
+                   EXISTS (SELECT 1 FROM participantes_chamado p
+                           WHERE p.chamado_id=c.id AND p.cliente_id=%s) AS convidado
+            FROM chamados c
+            WHERE c.empresa_id = %s
+            ORDER BY c.id DESC
             """,
-            (g.usuario["empresa_id"],),
+            (g.usuario["id"], g.usuario["empresa_id"]),
         ).fetchall()
 
     return render_template(
@@ -219,7 +223,9 @@ def detalhes_chamado(chamado_id):
                    c.local_atendimento, e.nome AS empresa, c.foto_problema IS NOT NULL AS tem_foto,
                    s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                    c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
-                   autor.email AS email_contato, autor.telefone AS telefone_contato
+                   autor.email AS email_contato, autor.telefone AS telefone_contato,
+                   EXISTS (SELECT 1 FROM participantes_chamado p
+                           WHERE p.chamado_id=c.id AND p.cliente_id=%(usuario)s) AS convidado
             FROM chamados AS c
             LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
             LEFT JOIN empresas AS e ON e.id = c.empresa_id
@@ -239,6 +245,17 @@ def detalhes_chamado(chamado_id):
             if "token_mensagem" not in session:
                 session["token_mensagem"] = token_urlsafe(32)
             token_mensagem = session["token_mensagem"]
+
+        convidados = []
+        pode_convidar = perfil == "cliente" and chamado["autor_id"] == g.usuario["id"] and token_mensagem
+        if pode_convidar:
+            convidados = conexao.execute(
+                """
+                SELECT u.id, u.nome, u.email FROM participantes_chamado p
+                JOIN usuarios u ON u.id=p.cliente_id
+                WHERE p.chamado_id=%s AND u.empresa_id=%s ORDER BY u.nome, u.id
+                """, (chamado_id, g.usuario["empresa_id"]),
+            ).fetchall()
 
         relatorio = None
         if perfil != "cliente" or chamado["autor_id"] == g.usuario["id"]:
@@ -305,6 +322,8 @@ def detalhes_chamado(chamado_id):
         token_atribuicao=token_atribuicao,
         relatorio=relatorio,
         historico=historico,
+        pode_convidar=pode_convidar,
+        convidados=convidados,
         token_mensagem=token_mensagem,
         token_resposta=token_resposta,
         token_resolucao=token_resolucao,
@@ -312,37 +331,102 @@ def detalhes_chamado(chamado_id):
         rotulo_voltar=rotulo_voltar,
     )
 
-# Revalida autor, empresa e atribuição no momento do envio.
-@app.post("/chamados/<int:chamado_id>/mensagens")
-def enviar_mensagem(chamado_id):
+def conferir_token_mensagem():
     token = session.get("token_mensagem")
     recebido = request.form.get("token_mensagem", "")
     if not token or not compare_digest(token.encode(), recebido.encode()):
         abort(403)
 
+
+def chamado_da_conversa(conexao, chamado_id):
+    return conexao.execute(
+        """
+        SELECT c.autor_id, c.tecnico_id, c.empresa_id, c.status,
+               EXISTS (SELECT 1 FROM participantes_chamado p
+                       WHERE p.chamado_id=c.id AND p.cliente_id=%(usuario)s) AS convidado
+        FROM chamados c WHERE c.id=%(chamado)s AND
+          (%(perfil)s <> 'cliente' OR c.empresa_id=%(empresa)s)
+        FOR SHARE OF c
+        """, parametros_chamado(chamado_id),
+    ).fetchone()
+
+
+@app.post("/chamados/<int:chamado_id>/participantes")
+def participantes_chamado(chamado_id):
+    conferir_token_mensagem()
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        chamado = chamado_da_conversa(conexao, chamado_id)
+        if not chamado or chamado["autor_id"] != g.usuario["id"]:
+            abort(404)
+        if chamado["status"] == "Encerrado":
+            abort(409, description="O chamado está encerrado.")
+        acao = request.form.get("acao")
+        if acao == "convidar":
+            email = request.form.get("email", "").strip().lower()
+            cliente = conexao.execute(
+                """SELECT id FROM usuarios WHERE email=%s AND perfil='cliente'
+                   AND empresa_id=%s AND id<>%s""",
+                (email, g.usuario["empresa_id"], g.usuario["id"]),
+            ).fetchone()
+            if not cliente:
+                abort(400, description="Informe o e-mail de outro cliente da sua empresa.")
+            conexao.execute(
+                """INSERT INTO participantes_chamado (chamado_id, cliente_id)
+                   VALUES (%s,%s) ON CONFLICT DO NOTHING""", (chamado_id, cliente["id"]),
+            )
+            flash("Colega incluído na conversa.")
+        elif acao == "remover":
+            conexao.execute(
+                "DELETE FROM participantes_chamado WHERE chamado_id=%s AND cliente_id=%s",
+                (chamado_id, request.form.get("cliente_id", type=int)),
+            )
+            flash("Acesso do convidado à conversa removido.")
+        else:
+            abort(400)
+    return redirect(url_for("detalhes_chamado", chamado_id=chamado_id, _anchor="titulo-conversa"), code=303)
+
+
+@app.get("/chamados/<int:chamado_id>/mensagens/<int:mensagem_id>/anexo")
+def baixar_anexo_mensagem(chamado_id, mensagem_id):
+    with psycopg.connect(row_factory=dict_row) as conexao:
+        chamado = chamado_da_conversa(conexao, chamado_id)
+        if not chamado or not (g.usuario["perfil"] == "gestor" or participantes_da_conversa(chamado, g.usuario)):
+            abort(404)
+        anexo = conexao.execute(
+            """SELECT anexo_nome, anexo_tipo, anexo_dados FROM mensagens_chamado
+               WHERE chamado_id=%s AND id=%s AND anexo_dados IS NOT NULL""", (chamado_id, mensagem_id),
+        ).fetchone()
+    if not anexo:
+        abort(404)
+    resposta = send_file(BytesIO(anexo["anexo_dados"]), mimetype=anexo["anexo_tipo"],
+                         download_name=anexo["anexo_nome"], as_attachment=True)
+    resposta.headers["X-Content-Type-Options"] = "nosniff"
+    resposta.cache_control.no_store = True
+    return resposta
+
+
+# Revalida autor, empresa e atribuição no momento do envio.
+@app.post("/chamados/<int:chamado_id>/mensagens")
+def enviar_mensagem(chamado_id):
+    request.max_content_length = 5 * 1024 * 1024 + 65536
+    conferir_token_mensagem()
     texto = request.form.get("mensagem", "").strip()
-    if not 1 <= len(texto) <= 4000:
-        abort(400, description="Escreva uma mensagem de até 4.000 caracteres.")
+    nome, tipo, anexo = ler_anexo(request.files.get("anexo"))
+    if len(texto) > 4000 or (not texto and anexo is None):
+        abort(400, description="Escreva uma mensagem de até 4.000 caracteres ou envie um anexo.")
 
     with psycopg.connect(row_factory=dict_row) as conexao:
-        chamado = conexao.execute(
-            """
-            SELECT autor_id, tecnico_id, empresa_id, status
-            FROM chamados WHERE id=%s FOR SHARE
-            """, (chamado_id,),
-        ).fetchone()
+        chamado = chamado_da_conversa(conexao, chamado_id)
         if not chamado or not participantes_da_conversa(chamado, g.usuario):
-            abort(404)
-        if g.usuario["perfil"] == "cliente" and chamado["empresa_id"] != g.usuario["empresa_id"]:
             abort(404)
         if chamado["status"] == "Encerrado":
             abort(409, description="A conversa foi encerrada com o chamado.")
 
         mensagem = conexao.execute(
             """
-            INSERT INTO mensagens_chamado (chamado_id, autor_id, texto)
-            VALUES (%s, %s, %s) RETURNING id
-            """, (chamado_id, g.usuario["id"], texto),
+            INSERT INTO mensagens_chamado (chamado_id, autor_id, texto, anexo_nome, anexo_tipo, anexo_dados)
+            VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
+            """, (chamado_id, g.usuario["id"], texto, nome, tipo, anexo),
         ).fetchone()
 
     return redirect(url_for("detalhes_chamado", chamado_id=chamado_id, _anchor=f"mensagem-{mensagem['id']}"), code=303)

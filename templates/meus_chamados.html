@@ -45,7 +45,7 @@
 </tr></thead><tbody>
 {% for c in chamados %}
 <tr data-linha data-numero="{{ c.id }}" data-assunto="{{ c.titulo }}"{% if avancada %} data-status="{{ c.status }}" data-prioridade="{{ c.prioridade or 'Sem dados' }}"{% endif %}>
-    <td class="assunto"><a href="{{ url_for('inicio',visual='detalhe',id=c.id) if demo else url_for('detalhes_chamado',chamado_id=c.id) }}">{% if avancada %}<span class="numero">#{{ c.id }}</span> {% endif %}{{ c.titulo }}</a>{% if demo %}<small>Atualizado {{ c.tempo }}</small>{% elif operacional and c.responsavel %}<small>{{ c.responsavel }}</small>{% endif %}</td>
+    <td class="assunto"><a href="{{ url_for('inicio',visual='detalhe',id=c.id) if demo else url_for('detalhes_chamado',chamado_id=c.id) }}">{% if avancada %}<span class="numero">#{{ c.id }}</span> {% endif %}{{ c.titulo }}</a>{% if demo %}<small>Atualizado {{ c.tempo }}</small>{% elif c.convidado %}<span class="estado aberto">Compartilhado com você</span>{% elif operacional and c.responsavel %}<small>{{ c.responsavel }}</small>{% endif %}</td>
     {% if avancada %}
     <td class="col-status">{{ estado(c.status) }}{% if demo %}<small class="hora-mobile">Atualizado {{ c.tempo }}</small>{% endif %}</td>
     <td class="col-prioridade">{{ grau(c.prioridade) }}
