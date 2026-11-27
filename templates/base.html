@@ -19,7 +19,8 @@
                     ('acesso.login',url_for('acesso.login'),'perfil','Perfil' if cliente or admin else 'Entrar')] %}
     {% if admin %}
         {% set itens = [('acesso.pedidos_pendentes',url_for('acesso.pedidos_pendentes'),'solicitacoes','Solicitações'),
-                        ('administracao.usuarios',url_for('administracao.usuarios'),'participantes','Usuários e equipe'),
+                        ('administracao.equipe',url_for('administracao.equipe'),'participantes','Equipe'),
+                        ('administracao.clientes',url_for('administracao.clientes'),'perfil','Clientes'),
                         ('administracao.empresas',url_for('administracao.empresas'),'local','Empresas clientes'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif gestor %}
@@ -29,8 +30,10 @@
         {% set itens = [('meus_atendimentos',url_for('meus_atendimentos'),'ticket','Meus atendimentos'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% endif %}
-    {% if rota in ('administracao.nova_conta', 'administracao.editar_usuario') %}
-        {% set ativo = 'administracao.usuarios' %}
+    {% if rota == 'administracao.editar_usuario' %}
+        {% set ativo = destino %}
+    {% elif rota == 'administracao.nova_conta' %}
+        {% set ativo = 'administracao.equipe' %}
     {% elif rota == 'detalhes_chamado' %}
         {% set ativo = itens[0][0] %}
     {% else %}

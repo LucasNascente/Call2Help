@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "componentes.html" import senha %}
-{% block titulo %}Cadastrar membro da equipe{% endblock %}{% block caminho %}Usuários e equipe{% endblock %}
+{% block titulo %}Cadastrar membro da equipe{% endblock %}{% block caminho %}Equipe{% endblock %}
 {% block conteudo %}
-<a class="voltar" href="{{ url_for('administracao.usuarios') }}">Voltar para usuários e equipe</a>
+<a class="voltar" href="{{ url_for('administracao.equipe') }}">Voltar para equipe</a>
 <header class="cabecalho"><h1>Cadastrar membro da equipe</h1></header>
 {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
 <form class="leitura cartao perfil-cartao pilha" method="post">

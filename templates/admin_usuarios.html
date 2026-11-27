@@ -1,26 +1,51 @@
 {% extends "base.html" %}
 {% from 'componentes.html' import rosto %}
-{% block titulo %}Usuários e equipe{% endblock %}{% block caminho %}Usuários e equipe{% endblock %}
+{% set titulo_lista = 'Clientes' if clientes else 'Equipe' %}
+{% block titulo %}{{ titulo_lista }}{% endblock %}
+{% block caminho %}{{ titulo_lista }}{% endblock %}
 {% block conteudo %}
-<header class="cabecalho"><h1>Usuários e equipe</h1><a class="botao primario" href="{{ url_for('administracao.nova_conta') }}">Cadastrar membro da equipe</a></header>
+<header class="cabecalho">
+    <h1>{{ titulo_lista }}</h1>
+    {% if not clientes %}
+    <a class="botao primario" href="{{ url_for('administracao.nova_conta') }}">Cadastrar membro da equipe</a>
+    {% endif %}
+</header>
 <form class="filtros horizontal" method="get">
-    <label class="campo">Buscar por nome, e-mail ou empresa<input type="search" name="q" value="{{ busca }}"></label>
-    <label class="campo">Perfil<select name="perfil"><option value="">Todos</option>
-        {% for valor, rotulo in perfis.items() %}<option value="{{ valor }}"{% if papel == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
-    </select></label>
+    <label class="campo">
+        {{ 'Buscar por nome, e-mail ou empresa' if clientes else 'Buscar por nome ou e-mail' }}
+        <input type="search" name="q" value="{{ busca }}">
+    </label>
+    {% if not clientes %}
+    <label class="campo">Perfil
+        <select name="perfil">
+            <option value="">Todos</option>
+            {% for valor in papeis %}
+            <option value="{{ valor }}"{% if papel == valor %} selected{% endif %}>{{ perfis[valor] }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    {% endif %}
     <button class="botao">Buscar</button>
-    {% if busca or papel %}<a class="botao" href="{{ url_for('administracao.usuarios') }}">Limpar</a>{% endif %}
+    {% if busca or papel %}<a class="botao" href="{{ url_for(request.endpoint) }}">Limpar</a>{% endif %}
 </form>
 {% if usuarios %}
 <div class="pedidos">
-    <div class="pedido-cab"><span>Conta</span><span>Empresa</span><span></span></div>
+    <div class="pedido-cab"><span>Conta</span><span>{{ 'Empresa' if clientes else 'Perfil' }}</span><span></span></div>
     {% for u in usuarios %}
     <div class="pedido">
-        <div class="pessoa"><span class="avatar">{{ rosto(u.nome, url_for('administracao.foto_usuario', usuario_id=u.id) if u.tem_foto else none) }}</span><div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small><small>{{ perfis[u.perfil] }}</small></div></div>
-        <span>{{ u.empresa or 'Sem empresa' }}</span>
-        <div class="horizontal"><a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}" aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if u.perfil == 'cliente' else 'Corrigir nome' }}</a></div>
+        <div class="pessoa">
+            <span class="avatar">{{ rosto(u.nome, url_for('administracao.foto_usuario', usuario_id=u.id) if u.tem_foto else none) }}</span>
+            <div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small></div>
+        </div>
+        <span>{{ (u.empresa or 'Sem empresa') if clientes else perfis[u.perfil] }}</span>
+        <div class="horizontal">
+            <a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}"
+               aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if clientes else 'Corrigir nome' }}</a>
+        </div>
     </div>
     {% endfor %}
 </div>
-{% else %}<p class="aviso">Nenhuma conta encontrada.</p>{% endif %}
+{% else %}
+<p class="aviso">{{ 'Nenhum cliente encontrado.' if clientes else 'Nenhum membro da equipe encontrado.' }}</p>
+{% endif %}
 {% endblock %}

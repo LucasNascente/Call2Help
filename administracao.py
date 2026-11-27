@@ -74,22 +74,45 @@ def empresas():
 
 @administracao.get("/usuarios")
 def usuarios():
-    busca = request.args.get("q", "").strip()
     papel = request.args.get("perfil", "")
+    destino = "administracao.clientes" if papel == "cliente" else "administracao.equipe"
+    return redirect(url_for(destino, **request.args.to_dict()), code=302)
+
+
+@administracao.get("/equipe")
+def equipe():
+    return listar_contas(clientes=False)
+
+
+@administracao.get("/clientes")
+def clientes():
+    return listar_contas(clientes=True)
+
+
+def listar_contas(*, clientes):
+    busca = request.args.get("q", "").strip()
+    papeis = ["cliente"] if clientes else ["gestor", "tecnico"]
+    papel = request.args.get("perfil", "") if not clientes else ""
+    if papel not in papeis:
+        papel = ""
     with psycopg.connect(row_factory=dict_row) as conexao:
         lista = conexao.execute(
             """
-            SELECT c.id, c.nome, c.email, c.perfil, c.empresa_id, u.nome AS empresa,
+            SELECT c.id, c.nome, c.email, c.perfil, u.nome AS empresa,
                    c.foto_perfil IS NOT NULL AS tem_foto
             FROM usuarios c LEFT JOIN empresas u ON u.id = c.empresa_id
-            WHERE (%(perfil)s = '' OR c.perfil = %(perfil)s)
+            WHERE c.perfil = ANY(%(papeis)s)
+              AND (%(perfil)s = '' OR c.perfil = %(perfil)s)
               AND (strpos(lower(c.nome), lower(%(busca)s)) > 0
                    OR strpos(lower(c.email), lower(%(busca)s)) > 0
-                   OR strpos(lower(coalesce(u.nome, '')), lower(%(busca)s)) > 0)
+                   OR (%(clientes)s AND strpos(lower(coalesce(u.nome, '')), lower(%(busca)s)) > 0))
             ORDER BY c.nome, c.id
-            """, {"perfil": papel, "busca": busca},
+            """, {"papeis": papeis, "perfil": papel, "busca": busca, "clientes": clientes},
         ).fetchall()
-    return render_template("admin_usuarios.html", usuarios=lista, perfis=PERFIS, busca=busca, papel=papel)
+    return render_template(
+        "admin_usuarios.html", usuarios=lista, perfis=PERFIS, papeis=papeis,
+        busca=busca, papel=papel, clientes=clientes,
+    )
 
 
 @administracao.route("/equipe/nova", methods=["GET", "POST"])
@@ -109,7 +132,7 @@ def nova_conta():
             erro = str(exc)
         else:
             flash("Conta da equipe cadastrada.")
-            return redirect(url_for("administracao.usuarios"), code=303)
+            return redirect(url_for("administracao.equipe"), code=303)
     return render_template("admin_nova_conta.html", erro=erro)
 
 
@@ -124,6 +147,7 @@ def editar_usuario(usuario_id):
         usuario = conexao.execute(consulta, (usuario_id,)).fetchone()
         if usuario is None:
             abort(404)
+        destino = "administracao.clientes" if usuario["perfil"] == "cliente" else "administracao.equipe"
         if request.method == "POST":
             nome = request.form.get("nome", "").strip()
             empresa_id = usuario["empresa_id"]
@@ -136,9 +160,9 @@ def editar_usuario(usuario_id):
             if not erro:
                 conexao.execute("UPDATE usuarios SET nome=%s, empresa_id=%s WHERE id=%s", (nome, empresa_id, usuario_id))
                 flash("Dados da conta atualizados.")
-                return redirect(url_for("administracao.usuarios"), code=303)
+                return redirect(url_for(destino), code=303)
         empresas = conexao.execute("SELECT id, nome FROM empresas ORDER BY nome").fetchall() if usuario["perfil"] == "cliente" else []
-    return render_template("admin_editar_usuario.html", usuario=usuario, empresas=empresas, perfis=PERFIS, erro=erro)
+    return render_template("admin_editar_usuario.html", usuario=usuario, empresas=empresas, perfis=PERFIS, erro=erro, destino=destino)
 
 # O painel consulta miniaturas pelo ID de cada cadastro ou solicitação.
 @administracao.get("/usuarios/<int:usuario_id>/foto")
