@@ -90,6 +90,7 @@
 
                     {% if token_resposta %}
                         <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                            {{ campo_csrf() }}
                             <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
                             <button class="botao primario" type="submit" name="acao" value="ciente">
                                 Confirmar ciência e encerrar
@@ -97,6 +98,7 @@
                         </form>
 
                         <form class="pilha" method="post" action="{{ url_for('responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
+                            {{ campo_csrf() }}
                             <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
                             <div class="campo">
                                 <label for="motivo">Motivo da reabertura</label>
@@ -110,6 +112,7 @@
                 {% if token_resolucao %}
                     <h2>Registrar resolução</h2>
                     <form class="pilha" method="post" action="{{ url_for('resolver_chamado', chamado_id=chamado.id) }}">
+                        {{ campo_csrf() }}
                         <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
                         {% for nome, rotulo in [
                             ('diagnostico', 'Diagnóstico'),
@@ -225,6 +228,7 @@
             <section>
                 <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
                 <form class="pilha" method="post" action="{{ url_for('atribuir_chamado', chamado_id=chamado.id) }}">
+                    {{ campo_csrf() }}
                     <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
                     <div class="campo">
                         <label for="tecnico_id">Técnico responsável</label>

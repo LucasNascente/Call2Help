@@ -21,7 +21,7 @@
             <div><dt>Telefone</dt><dd>{{ usuario.telefone or 'Não informado' }}</dd></div>
         </dl>
         <details {% if acao == 'dados' %}open{% endif %}><summary class="botao">Alterar dados da conta</summary>
-            <form method="post" class="pilha">{{ campos('dados') }}
+            <form method="post" class="pilha">{{ campo_csrf() }}{{ campos('dados') }}
                 <label class="campo">Nome<input name="nome" autocomplete="name" maxlength="120" required value="{{ usuario.nome }}"></label>
                 <label class="campo">Telefone de contato<input type="tel" name="telefone" autocomplete="tel" maxlength="30" value="{{ usuario.telefone or '' }}"></label>
                 <p class="ajuda">A equipe de atendimento pode consultar esses contatos nos seus chamados.</p>
@@ -29,7 +29,7 @@
             </form>
         </details>
         <details {% if acao == 'foto' %}open{% endif %}><summary class="botao">{{ 'Alterar' if usuario.tem_foto else 'Adicionar' }} foto</summary>
-            <form method="post" enctype="multipart/form-data" class="pilha">{{ campos('foto') }}
+            <form method="post" enctype="multipart/form-data" class="pilha">{{ campo_csrf() }}{{ campos('foto') }}
                 <label class="campo">Foto de perfil (JPG, PNG ou WebP, até 3 MB)<input name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label>
                 <button class="botao primario">Salvar foto</button>
             </form>
@@ -37,14 +37,14 @@
     </section>
     <section class="cartao perfil-cartao pilha"><h2>Acesso à conta</h2>
         <details {% if acao == 'email' %}open{% endif %}><summary class="botao">Alterar e-mail</summary>
-            <form method="post" class="pilha">{{ campos('email') }}
+            <form method="post" class="pilha">{{ campo_csrf() }}{{ campos('email') }}
                 <label class="campo">Novo e-mail<input type="email" name="email" autocomplete="email" maxlength="254" required></label>
                 <label class="campo">Senha atual<input type="password" name="atual" autocomplete="current-password" required></label>
                 <button class="botao primario">Salvar e-mail</button>
             </form>
         </details>
         <details {% if acao == 'senha' %}open{% endif %}><summary class="botao">Alterar senha</summary>
-            <form method="post" class="pilha">{{ campos('senha') }}
+            <form method="post" class="pilha">{{ campo_csrf() }}{{ campos('senha') }}
                 {{ senha('atual', 'Senha atual') }}{{ senha('nova', 'Nova senha', true, true) }}
                 {{ senha('confirmacao', 'Confirmar nova senha', true) }}
                 <button class="botao primario">Salvar senha</button>
@@ -54,7 +54,7 @@
     <div class="horizontal">
         {% if usuario.perfil == 'administrador' %}<a class="botao" href="{{ url_for('acesso.pedidos_pendentes') }}">Solicitações de acesso</a>
         {% elif usuario.perfil == 'cliente' %}<a class="botao" href="{{ url_for('meus_chamados') }}">Ver chamados</a>{% endif %}
-        <form method="post" action="{{ url_for('acesso.sair') }}"><input type="hidden" name="token_sair" value="{{ session.token_sair }}"><button class="botao">Sair da conta</button></form>
+        <form method="post" action="{{ url_for('acesso.sair') }}">{{ campo_csrf() }}<input type="hidden" name="token_sair" value="{{ session.token_sair }}"><button class="botao">Sair da conta</button></form>
     </div>
 </div>
 {% endblock %}

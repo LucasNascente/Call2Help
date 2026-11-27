@@ -9,6 +9,7 @@ from time import time
 from fotos import preparar_foto
 from limites_autenticacao import AVISO_LIMITE, conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa
 from senhas import REGRA_SENHA, senha_valida
+from seguranca import iniciar_sessao
 from itsdangerous import BadData, URLSafeTimedSerializer
 
 acesso = Blueprint("acesso", __name__)
@@ -53,6 +54,7 @@ def login():
         if conferir_credencial(usuario["senha_hash"] if usuario else None, senha):
             limpar_tentativas_da_conta(email)
             session.clear()
+            iniciar_sessao()
             session["token_sair"] = token_urlsafe(32)
             session["sessao_versao"] = usuario["sessao_versao"]
 
@@ -190,7 +192,6 @@ def sair():
 # Exibe o formulário e registra novos pedidos de acesso como pendentes.
 @acesso.route("/solicitar-acesso", methods=["GET", "POST"])
 def solicitar_acesso():
-    request.max_content_length = 3 * 1024 * 1024 + 65536
     nome = request.form.get("nome", "").strip()
     email = request.form.get("email", "").strip().lower()
     empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)

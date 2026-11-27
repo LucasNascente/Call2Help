@@ -14,6 +14,7 @@
     {% else %}
         {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
         <form class="pilha" method="post">
+            {{ campo_csrf() }}
             <input type="hidden" name="token_recuperacao" value="{{ session.token_pedir_recuperacao }}">
             <label class="campo">E-mail <input type="email" name="email" autocomplete="username" maxlength="254" required value="{{ request.form.get('email','') }}"></label>
             <button class="botao primario">Pedir recuperação de senha</button>

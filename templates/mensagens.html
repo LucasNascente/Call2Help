@@ -7,6 +7,7 @@
     <h1>Caixa de mensagens</h1>
     {% if notificacoes|selectattr('nova')|list %}
     <form method="post">
+        {{ campo_csrf() }}
         <input type="hidden" name="token_recuperacao" value="{{ session.token_caixa_mensagens }}">
         <button class="botao">Marcar tudo como lido</button>
     </form>
@@ -37,6 +38,7 @@
         <div><strong>{{ pedido.nome }}</strong><br><small>{{ pedido.email }}</small><br><small>{{ pedido.horario.strftime('%d/%m/%Y às %H:%M') }}</small></div>
         <span>{{ pedido.situacao }}</span>
         <form class="horizontal" method="post" action="{{ url_for('recuperacao.gerar_link', pedido_id=pedido.id) }}">
+            {{ campo_csrf() }}
             <input type="hidden" name="token_recuperacao" value="{{ session.token_caixa_mensagens }}">
             <button class="botao pequeno" type="submit">{{ 'Gerar link' if pedido.situacao == 'Aguardando link' else 'Gerar novo link' }}</button>
         </form>

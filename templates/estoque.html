@@ -4,7 +4,7 @@
 {% block conteudo %}
 <header class="cabecalho"><h1>Estoque de peças</h1></header>
 <div class="pilha portal-grade">
-    <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
+    <form class="cartao perfil-cartao pilha" method="post">{{ campo_csrf() }}{{ token() }}
         <h2>Cadastrar peça</h2>
         <label class="campo">Código da peça (PN)<input name="pn" maxlength="80" required></label>
         <label class="campo">Nome da peça<input name="nome" maxlength="120" required></label>
@@ -16,7 +16,7 @@
         {% else %}<p>Nenhuma peça cadastrada.</p>{% endfor %}
     </section>
     {% if pecas %}
-    <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
+    <form class="cartao perfil-cartao pilha" method="post">{{ campo_csrf() }}{{ token() }}
         <h2>Solicitar reposição</h2>
         <label class="campo">Peça<select name="pn" required>{% for p in pecas %}<option value="{{ p.pn }}">{{ p.pn }} · {{ p.nome }}</option>{% endfor %}</select></label>
         <label class="campo">Quantidade<input name="quantidade" type="number" min="1" max="100000" required></label>
@@ -28,7 +28,7 @@
         {% for r in reposicoes %}
         <div class="horizontal">
             <span>{{ r.pn }} · {{ r.quantidade }} un. · {{ 'Recebida' if r.recebido_em else 'Aguardando recebimento' }}</span>
-            {% if not r.recebido_em %}<form method="post">{{ token() }}<input type="hidden" name="reposicao_id" value="{{ r.id }}"><button class="botao pequeno" name="acao" value="receber">Dar entrada no estoque</button></form>{% endif %}
+            {% if not r.recebido_em %}<form method="post">{{ campo_csrf() }}{{ token() }}<input type="hidden" name="reposicao_id" value="{{ r.id }}"><button class="botao pequeno" name="acao" value="receber">Dar entrada no estoque</button></form>{% endif %}
         </div>
         {% else %}<p>Nenhuma reposição registrada.</p>{% endfor %}
     </section>

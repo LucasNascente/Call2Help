@@ -46,6 +46,7 @@
 
                 {% if session.get('token_sair') %}
                     <form method="post" action="{{ url_for('acesso.sair') }}">
+                        {{ campo_csrf() }}
                         <input type="hidden" name="token_sair" value="{{ session['token_sair'] }}">
                         <button class="botao" type="submit">
                             {{ icone('sair') }}Sair da conta

@@ -19,11 +19,13 @@ from campo import campo
 from logistica import logistica
 from painel import painel
 from recuperacao import recuperacao
+from seguranca import configurar_seguranca
 
 
 load_dotenv()
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+configurar_seguranca(app)
 app.register_blueprint(recuperacao)
 app.register_blueprint(acesso)
 app.register_blueprint(administracao)
@@ -108,7 +110,6 @@ def abrir_chamado():
     erro = ""
 
     if request.method == "POST":
-        request.max_content_length = 3 * 1024 * 1024 + 65536
         titulo = request.form.get("titulo", "").strip()
         descricao = request.form.get("descricao", "").strip()
         local_atendimento = request.form.get("local_atendimento", "").strip()
@@ -442,7 +443,6 @@ def baixar_anexo_mensagem(chamado_id, mensagem_id):
 # Revalida autor, empresa e atribuição no momento do envio.
 @app.post("/chamados/<int:chamado_id>/mensagens")
 def enviar_mensagem(chamado_id):
-    request.max_content_length = 5 * 1024 * 1024 + 65536
     conferir_token_mensagem()
     texto = request.form.get("mensagem", "").strip()
     nome, tipo, anexo = ler_anexo(request.files.get("anexo"))

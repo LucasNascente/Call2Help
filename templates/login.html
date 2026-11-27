@@ -25,6 +25,7 @@
             </header>
             {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
             <form method="post" action="{{ url_for('acesso.login') }}" class="pilha" data-validar>
+                {{ campo_csrf() }}
                 <div class="campo">
                     <label for="email">E-mail</label>
                     <input type="email" id="email" name="email" autocomplete="username" placeholder="seu@email.com"

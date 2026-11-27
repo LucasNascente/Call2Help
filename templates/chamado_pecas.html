@@ -6,7 +6,7 @@
 <header class="cabecalho"><h1>Peças do chamado</h1><p>{{ chamado.titulo }} · {{ chamado.equipamento or 'Sem equipamento vinculado' }}</p></header>
 <div class="pilha portal-grade">
     {% if not g.pecas_gestor and chamado.status == 'Em atendimento' and pecas %}
-    <form class="cartao perfil-cartao pilha" method="post">{{ token() }}
+    <form class="cartao perfil-cartao pilha" method="post">{{ campo_csrf() }}{{ token() }}
         <h2>Retirar peça</h2>
         <label class="campo">Peça<select name="pn" required>
             {% for p in pecas %}<option value="{{ p.pn }}">{{ p.pn }} · {{ p.nome }} ({{ p.estoque }} disponíveis)</option>{% endfor %}
@@ -22,7 +22,7 @@
             <strong>{{ r.pn }} · {{ r.nome }} · {{ r.quantidade }} un.</strong>
             <span>{{ r.destino or 'Retirada' }} · {{ r.responsavel }}{% if r.equipamento %} · {{ r.equipamento }}{% endif %}</span>
             {% if not g.pecas_gestor and not r.destino %}
-            <form class="horizontal" method="post">{{ token() }}
+            <form class="horizontal" method="post">{{ campo_csrf() }}{{ token() }}
                 <input type="hidden" name="retirada_id" value="{{ r.id }}">
                 {% if chamado.equipamento_id and chamado.status == 'Em atendimento' %}<button class="botao" name="acao" value="instalar">Registrar instalação</button>{% endif %}
                 <button class="botao" name="acao" value="devolver">Devolver ao estoque</button>

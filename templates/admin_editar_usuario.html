@@ -5,6 +5,7 @@
 <header class="cabecalho"><h1>Editar conta</h1><p>{{ usuario.email }} · {{ perfis[usuario.perfil] }}</p></header>
 {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
 <form class="leitura cartao perfil-cartao pilha" method="post">
+    {{ campo_csrf() }}
     <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
     <label class="campo">Nome<input name="nome" required maxlength="120" value="{{ request.form.get('nome', usuario.nome) }}"></label>
     {% if usuario.perfil == 'cliente' %}

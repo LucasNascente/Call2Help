@@ -115,7 +115,6 @@ def conta():
           AND (u.perfil <> 'cliente' OR un.arquivada_em IS NULL)
     """
     if request.method == "POST":
-        request.max_content_length = 3 * 1024 * 1024 + 65536
         if not compare_digest(session["token_perfil"].encode(), request.form.get("token", "").encode()):
             abort(403)
         consulta += " FOR UPDATE OF u"

@@ -5,6 +5,7 @@
 {% if erro %}<div class="aviso erro" role="alert">{{ erro }}</div>{% endif %}
 <div class="pilha portal-grade">
     <form class="cartao perfil-cartao pilha" method="post">
+        {{ campo_csrf() }}
         <h2>Cadastrar empresa</h2>
         <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
         <label class="campo">Nome da empresa<input name="nome" maxlength="120" required value="{{ request.form.get('nome','') if 'empresa_id' not in request.form else '' }}"></label>
@@ -16,6 +17,7 @@
         <details {% if request.form.get('empresa_id')|int == u.id %}open{% endif %}>
             <summary>{{ u.nome }} · {{ u.contas }} {{ 'conta' if u.contas == 1 else 'contas' }}</summary>
             <form class="pilha" method="post">
+                {{ campo_csrf() }}
                 <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
                 <input type="hidden" name="empresa_id" value="{{ u.id }}">
                 <label class="campo">Nome da empresa<input name="nome" maxlength="120" required value="{{ u.nome }}"></label>
@@ -24,6 +26,7 @@
             <details>
                 <summary>Remover empresa</summary>
                 <form class="pilha" method="post" action="{{ url_for('administracao.remover_empresa', empresa_id=u.id) }}">
+                    {{ campo_csrf() }}
                     <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
                     <p>As contas de clientes ligadas a {{ u.nome }} perderão o acesso. A equipe ainda poderá consultar os chamados e relatórios existentes.</p>
                     <label><input type="checkbox" name="confirmar" value="sim" required> Confirmo a remoção da empresa e o bloqueio de seus clientes.</label>

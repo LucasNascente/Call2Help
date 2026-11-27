@@ -9,7 +9,7 @@
     <a class="voltar so-mobile" href="{{ voltar }}">{{ icone('esq') }}Chamados</a>
     <header class="cabecalho"><h1>Novo chamado</h1><p>Conte o que aconteceu para encontrarmos a solução.</p></header>
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
-    {% if demo %}<div class="formulario-previa">{% else %}<form method="post" action="{{ url_for('abrir_chamado') }}" enctype="multipart/form-data" data-validar data-form-chamado>{% endif %}
+    {% if demo %}<div class="formulario-previa">{% else %}<form method="post" action="{{ url_for('abrir_chamado') }}" enctype="multipart/form-data" data-validar data-form-chamado>{{ campo_csrf() }}{% endif %}
         <section class="grupo">
             <h2><span>Sobre o problema</span></h2>
             <div class="campo"><label for="titulo">Assunto <em>*</em></label>

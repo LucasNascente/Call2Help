@@ -65,6 +65,8 @@ PGPASSWORD='SUA_SENHA_DO_POSTGRES_AQUI'
 
 Use em `PGDATABASE` o nome real do banco. Se ele já foi criado como `call2hellp`, por exemplo, mantenha esse nome. O `.env` é ignorado pelo Git. As credenciais e os registros do banco ficam no ambiente local.
 
+Ao publicar atrás de HTTPS, use `CALL2HELP_PRODUCAO=1` no ambiente do servidor para que o cookie de sessão seja enviado somente por HTTPS. Deixe essa variável desativada no ambiente local HTTP. Os formulários usam tokens CSRF e a sessão autenticada dura até 8 horas.
+
 ### 3. Criar a primeira conta de administrador
 
 Com o ambiente virtual ativado e o PostgreSQL rodando, execute:

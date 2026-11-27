@@ -9,6 +9,7 @@
     </header>
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
     <form method="post" class="pilha" data-validar>
+        {{ campo_csrf() }}
         {% if session.get('ativacao') %}<input type="hidden" name="token" value="{{ session['ativacao'][2] }}">{% endif %}
         {{ senha('senha', 'Nova senha', true, true) }}
         {{ senha('confirmacao', 'Confirmar senha', true) }}

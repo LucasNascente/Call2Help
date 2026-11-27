@@ -20,6 +20,7 @@
     {% else %}
     {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
     <form method="post" enctype="multipart/form-data" class="pilha" data-validar>
+        {{ campo_csrf() }}
         <div class="campo">
             <label for="nome">Nome completo</label>
             <input name="nome" id="nome" autocomplete="name" maxlength="120" required value="{{ nome }}" aria-describedby="erro-nome">{{ erro_campo('nome') }}</div>

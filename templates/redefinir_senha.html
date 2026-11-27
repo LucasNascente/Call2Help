@@ -12,6 +12,7 @@
     {% else %}
         {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
         <form class="pilha" method="post">
+            {{ campo_csrf() }}
             <input type="hidden" name="token_recuperacao" value="{{ session.token_redefinir_senha }}">
             {{ senha('senha', 'Nova senha', true, true) }}
             {{ senha('confirmacao', 'Confirmar nova senha', true) }}
