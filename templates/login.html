@@ -1,40 +1,58 @@
 {% extends "base.html" %}
-{% set logado = session.get('admin_id') or session.get('cliente_id') or session.get('gestor_id') or session.get('tecnico_id') %}
+{% set logado = session.get('admin_id') or session.get('cliente_id') or session.get('gestor_id') or session.get('tecnico_id') or session.get('logistica_id') %}
 {% from "componentes.html" import icone, senha, erro_campo %}
 {% block titulo %}{{ 'Meu perfil' if logado else 'Entrar' }}{% endblock %}
 {% block caminho %}Perfil{% endblock %}
 {% block conteudo %}
-{% if logado %}{% include 'conta.html' %}{% else %}
+{% if logado %}
+    {% include 'conta.html' %}
+{% else %}
 <div class="entrada">
-    <section class="painel-marca" aria-label="Portal de atendimento">
-        <div class="bilhete">
-            <div class="bilhete-topo">{{ icone('ticket') }}<span>Central de suporte</span></div>
-            <div class="bilhete-meio">
-                <img src="{{ url_for('static', filename='img/simbolo.png') }}" alt="" class="marca-grande">
-            </div>
-            <div class="bilhete-rodape"><h2>Portal de<br>atendimento<span>.</span></h2>
-                <p>Chamados de TI, manutenção de equipamentos e serviços de campo.</p></div>
+    <div class="entrada-visual">
+        <div class="entrada-arte" aria-hidden="true">
+            <img src="{{ url_for('static', filename='img/simbolo.png') }}" width="413" height="670" alt="">
         </div>
-    </section>
-    <section class="entrada-form"><div class="auth-conteudo">
-            <h1>Entrar</h1><p class="intro">Acesse sua conta para acompanhar os atendimentos.</p>
+        <div class="entrada-apresentacao">
+            <h2>Portal de atendimento</h2>
+            <p>Chamados de TI, manutenção de equipamentos e serviços de campo.</p>
+        </div>
+    </div>
+    <section class="entrada-form" aria-labelledby="titulo-entrar">
+        <div class="auth-conteudo">
+            <header>
+                <h1 id="titulo-entrar">Entrar</h1>
+                <p class="intro">Acesse sua conta para acompanhar os atendimentos.</p>
+            </header>
             {% if erro %}<div class="aviso erro" role="alert">{{ icone('aviso') }}{{ erro }}</div>{% endif %}
             <form method="post" action="{{ url_for('acesso.login') }}" class="pilha" data-validar>
                 <div class="campo">
                     <label for="email">E-mail</label>
-                    <input type="email" id="email" name="email" autocomplete="username" placeholder="seu@email.com" maxlength="254" value="{{ request.form.get('email','') }}" required aria-describedby="erro-email">{{ erro_campo('email') }}</div>
+                    <input type="email" id="email" name="email" autocomplete="username" placeholder="seu@email.com"
+                           maxlength="254" value="{{ request.form.get('email','') }}" required aria-describedby="erro-email">
+                    {{ erro_campo('email') }}
+                </div>
                 {{ senha('senha', 'Senha') }}
-                <button type="submit" class="botao primario largo">Entrar</button>
+                <button type="submit" class="botao primario largo">
+                    <span>Entrar</span>{{ icone('dir') }}
+                </button>
             </form>
-            <div class="alternativa">
+            <nav class="entrada-acessos" aria-label="Cadastro e primeiro acesso">
                 {% if session.get('primeiro_acesso') %}
-                    <a href="{{ url_for('acesso.primeiro_acesso', token=session['primeiro_acesso']) }}">Acompanhar primeiro acesso</a>
+                <a href="{{ url_for('acesso.primeiro_acesso', token=session['primeiro_acesso']) }}">
+                    <span class="entrada-acesso-icone">{{ icone('solicitacoes') }}</span>
+                    <span>Acompanhar primeiro acesso</span>{{ icone('dir') }}
+                </a>
                 {% else %}
-                    <span>Ainda não tem uma conta?</span>
-                    <a href="{{ url_for('acesso.solicitar_acesso') }}">Solicitar acesso</a>
+                <a href="{{ url_for('acesso.solicitar_acesso') }}">
+                    <span class="entrada-acesso-icone">{{ icone('solicitacoes') }}</span>
+                    <span>Solicitar acesso</span>{{ icone('dir') }}
+                </a>
                 {% endif %}
-            </div>
-            <a class="link-previa" href="{{ url_for('acesso.identificar_pedido') }}">Primeiro acesso pós-aprovação</a>
+                <a href="{{ url_for('acesso.identificar_pedido') }}">
+                    <span class="entrada-acesso-icone">{{ icone('chave') }}</span>
+                    <span>Primeiro acesso pós-aprovação</span>{{ icone('dir') }}
+                </a>
+            </nav>
         </div>
     </section>
 </div>

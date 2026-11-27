@@ -702,122 +702,122 @@ input[aria-invalid=true],select[aria-invalid=true],textarea[aria-invalid=true] {
 
 .entrada {
     display:grid;
-    grid-template-columns:1fr 1fr;
-    align-items:center;
-    gap:clamp(2.5rem,7.3vw,7.1rem);
-}
-
-.bilhete {
-    position:relative;
-    padding:1.65rem 2.15rem 2rem;
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    max-width:67rem;
+    margin-inline:auto;
+    padding:.6rem;
     border:1px solid var(--linha);
-    border-radius:5px;
-    background:var(--arte) var(--trama);
-    overflow:hidden;
+    border-radius:1.25rem;
+    background:var(--superficie);
+    box-shadow:0 1rem 2.8rem color-mix(in srgb,var(--texto) 9%,transparent);
 }
 
-.bilhete-topo {
-    display:flex;
+.entrada-visual {
+    display:grid;
+    grid-template-rows:1fr auto;
     align-items:center;
-    gap:.55rem;
-    color:var(--suave);
-    font-size:.88rem;
-    font-weight:600;
-    letter-spacing:.025em;
+    justify-items:center;
+    min-height:34rem;
+    padding:clamp(1.55rem,3.8vw,3rem);
+    border:1px solid var(--portal-borda-marca);
+    border-radius:.8rem;
+    background:var(--portal-faixa);
 }
 
-.bilhete-topo .ico {
-    width:1.15rem;
-    height:1.15rem;
+.entrada-arte {
+    width:min(72%,15.5rem);
 }
 
-.bilhete-meio {
-    min-height:12.2rem;
-    height:clamp(12.2rem,32vh,20rem);
-    display:flex;
-    align-items:center;
-    justify-content:center;
+.entrada-apresentacao {
+    text-align:center;
 }
 
-.marca-grande {
-    height:81%;
-    width:auto;
-    object-fit:contain;
+.entrada-apresentacao h2 {
+    font-size:clamp(2rem,3.3vw,3.25rem);
+    line-height:1.08;
+    letter-spacing:-.05em;
 }
 
-.bilhete-rodape {
-    position:relative;
-    padding-top:1.5rem;
-}
-
-.bilhete-rodape::before {
+.auth-conteudo h1::before {
     content:"";
-    position:absolute;
-    top:0;
-    left:-3rem;
-    right:-3rem;
-    border-top:1px dashed var(--campo);
+    display:block;
+    width:2.4rem;
+    height:.2rem;
+    margin-bottom:1rem;
+    border-radius:1rem;
+    background:var(--marca);
 }
 
-.bilhete-rodape::after {
-    content:"";
-    position:absolute;
-    right:-2.7rem;
-    top:-.53rem;
-    width:1rem;
-    height:1rem;
-    background:var(--fundo);
-    border:1px solid var(--linha);
-    border-radius:50%;
-}
-
-.bilhete-rodape h2 {
-    font-size:clamp(2.45rem,4.25vw,4rem);
-    line-height:1.02;
-    letter-spacing:-.065em;
-}
-
-.bilhete-rodape h2 span {
-    color:var(--marca);
-}
-
-.bilhete-rodape p {
-    margin-top:.85rem;
+.entrada-apresentacao p {
+    margin:.75rem auto 0;
+    max-width:24rem;
     color:var(--suave);
-    max-width:21rem;
+}
+
+.entrada-form {
+    align-self:center;
+    min-width:0;
+    padding:clamp(1.45rem,4vw,3.3rem);
 }
 
 .auth-conteudo {
-    max-width:24.5rem;
-    margin:0 auto;
-    width:100%;
+    max-width:25rem;
+    margin-inline:auto;
 }
 
 .auth-conteudo h1 {
-    font-size:clamp(2.4rem,3.8vw,3.55rem);
+    font-size:clamp(2.55rem,4.7vw,4.05rem);
 }
 
 .auth-conteudo .intro {
-    margin:.6rem 0 1.85rem;
-    max-width:23rem;
+    margin:.55rem 0 1.65rem;
 }
 
-.auth-conteudo .primario {
+.auth-conteudo .aviso {
+    margin:0 0 1rem;
+}
+
+.auth-conteudo .botao.primario {
+    justify-content:space-between;
     margin-top:.25rem;
+    min-height:3rem;
+    border-radius:.6rem;
 }
 
-.alternativa {
-    border-top:1px solid var(--linha);
+.entrada-acessos {
     margin-top:1.45rem;
-    padding-top:1.1rem;
-    font-size:1rem;
-    color:var(--suave);
+    padding-top:.55rem;
+    border-top:1px solid var(--linha);
 }
 
-.alternativa a {
+.entrada-acessos a {
+    display:grid;
+    grid-template-columns:2.05rem minmax(0,1fr) auto;
+    align-items:center;
+    gap:.58rem;
+    padding:.42rem .28rem;
+    border-radius:.5rem;
+    color:var(--texto);
     font-weight:600;
-    white-space:nowrap;
-    margin-left:.25rem;
+    text-decoration:none;
+}
+
+.entrada-acessos a:is(:hover,:focus-visible) {
+    background:var(--secundaria);
+}
+
+.entrada-acesso-icone {
+    display:grid;
+    place-items:center;
+    height:2.05rem;
+    border-radius:.5rem;
+    color:var(--acao);
+    background:var(--selecao);
+}
+
+.entrada-acessos a > .ico {
+    width:.9rem;
+    color:var(--acao);
 }
 
 .senha-wrap {
@@ -1826,16 +1826,17 @@ details summary {
         scroll-margin-bottom:7rem;
     }
     .entrada {
-        grid-template-columns:1fr;
-        gap:0;
+        grid-template-columns:minmax(0,1fr);
+        max-width:31rem;
+        padding:0;
     }
-    .painel-marca {
+    .entrada-visual {
         display:none;
     }
     .entrada-form {
-        padding:clamp(1rem,6vh,3rem) 0;
+        padding:clamp(1.25rem,5vw,2.2rem);
     }
-    .auth-conteudo,.auth-pagina {
+    .auth-pagina {
         max-width:28rem;
     }
     .cabecalho {
@@ -2075,7 +2076,6 @@ details summary {
     border-radius: var(--raio);
 }
 .estados-previa nav a { padding: .35rem .55rem; }
-.link-previa { display: inline-block; margin-top: .8rem; font-size: .95rem; }
 .exemplo-inativo:disabled { cursor: default; opacity: .72; }
 @media (max-width: 30rem) {
     .estados-previa nav { left: 0; right: auto; }
@@ -2087,7 +2087,7 @@ details summary {
 .avatar-foto { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; border-radius: 50%; display: block; }
 
 /* A mesma linguagem visual do painel nas telas internas. */
-.main-portal {
+.main-portal,.entrada {
     --portal-faixa:linear-gradient(110deg,var(--selecao) 20%,var(--superficie) 68%,var(--secundaria));
     --portal-borda-marca:color-mix(in srgb,var(--marca) 24%,var(--linha));
     --portal-sombra:0 .28rem .8rem color-mix(in srgb,var(--texto) 6%,transparent);
@@ -2330,12 +2330,15 @@ details summary {
 }
 
 .painel-hero-arte {
-    position:relative;
     width:min(100%,13.25rem);
-    aspect-ratio:1;
     grid-column:2;
     grid-row:1;
     justify-self:end;
+}
+
+.painel-hero-arte,.entrada-arte {
+    position:relative;
+    aspect-ratio:1;
     display:grid;
     place-items:center;
     border-radius:50%;
@@ -2344,8 +2347,8 @@ details summary {
     pointer-events:none;
 }
 
-.painel-hero-arte::before,
-.painel-hero-arte::after {
+.painel-hero-arte::before,.entrada-arte::before,
+.painel-hero-arte::after,.entrada-arte::after {
     content:"";
     position:absolute;
     inset:10%;
@@ -2353,13 +2356,13 @@ details summary {
     border:1px solid color-mix(in srgb,var(--marca) 21%,transparent);
 }
 
-.painel-hero-arte::after {
+.painel-hero-arte::after,.entrada-arte::after {
     inset:-13%;
     border-style:dashed;
     border-color:color-mix(in srgb,var(--marca) 14%,transparent);
 }
 
-.painel-hero-arte img {
+.painel-hero-arte img,.entrada-arte img {
     width:37%;
     height:auto;
     position:relative;
