@@ -70,11 +70,14 @@
     <aside class="lateral">
         {{ marca() }}
         <nav aria-label="Navegação principal" class="menu">{{ menu(itens, ativo) }}</nav>
-        <div class="conta-lateral">
+        {% set rotulo_conta = 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Logística' if logistica else 'Visitante' %}
+        {% set tem_perfil = visual or cliente or admin or gestor or tecnico or logistica %}
+        {% set destino_conta = url_for('perfil.conta') if tem_perfil and not visual else itens[-1][1] %}
+        <a class="conta-lateral" href="{{ destino_conta }}" aria-label="{{ rotulo_conta }} — {{ 'abrir perfil' if tem_perfil else 'entrar' }}">
             <span class="avatar">{{ 'LR' if visual else rosto(pessoa.nome if pessoa else '', foto_atual) }}</span>
-            <div><strong>{{ 'Lucas Rocha' if visual else 'Administrador' if admin else 'Gestor' if gestor else 'Técnico' if tecnico else 'Cliente' if cliente else 'Logística' if logistica else 'Visitante' }}</strong>
+            <div><strong>{{ rotulo_conta }}</strong>
             {% if visual %}<small>Cliente de exemplo</small>{% endif %}</div>
-        </div>
+        </a>
     </aside>
     <header class="topo">
         <div class="mobile-marca">{{ marca() }}</div>
