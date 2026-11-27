@@ -82,7 +82,7 @@ def destino(notificacao):
     if tipo == "chamado":
         return url_for("chamados.detalhes_chamado", chamado_id=id)
     if tipo == "acesso":
-        return url_for("acesso.pedidos_pendentes")
+        return url_for("solicitacoes.pedidos_pendentes")
     if tipo == "recuperacao":
         return url_for("recuperacao.mensagens", _anchor=f"recuperacao-{id}")
     return url_for("logistica.estoque")

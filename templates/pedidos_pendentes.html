@@ -8,7 +8,7 @@
 <div class="pedidos">
     <div class="pedido-cab"><span>Cliente</span><span>Empresa</span><span>Decisão</span></div>
     {% for p in pedidos %}
-    <form class="pedido" method="post" action="{{ url_for('acesso.decidir_solicitacao', pedido_id=p.id) }}">
+    <form class="pedido" method="post" action="{{ url_for('solicitacoes.decidir_solicitacao', pedido_id=p.id) }}">
         {{ campo_csrf() }}
         <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
         <div class="pessoa"><span class="avatar">{{ rosto(p.nome, url_for('administracao.foto_solicitacao', pedido_id=p.id) if p.tem_foto else none) }}</span><div><strong>{{ p.nome }}</strong><small>{{ p.email }}</small></div></div>
@@ -32,7 +32,7 @@
     <div class="pedidos">
         <div class="pedido-cab"><span>Cliente</span><span>Empresa</span><span>Primeiro acesso</span></div>
         {% for p in aprovados %}
-            <form class="pedido" method="post" action="{{ url_for('acesso.convite_cliente', pedido_id=p.id) }}">
+            <form class="pedido" method="post" action="{{ url_for('solicitacoes.convite_cliente', pedido_id=p.id) }}">
                 {{ campo_csrf() }}
                 <input type="hidden" name="token_decisao" value="{{ session['token_decisao'] }}">
                 <div class="pessoa">

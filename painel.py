@@ -127,9 +127,9 @@ def administrador(db, _usuario):
     """
     return [
         secao(db, "solicitacoes", "Solicitações pendentes", "Nenhuma solicitação aguardando aprovação.",
-              pendencias, ("Pendente",), geral="acesso.pedidos_pendentes"),
+              pendencias, ("Pendente",), geral="solicitacoes.pedidos_pendentes"),
         secao(db, "chave", "Contas aguardando ativação", "Nenhuma conta aguardando primeiro acesso.",
-              pendencias, ("Aprovada",), geral="acesso.pedidos_pendentes"),
+              pendencias, ("Aprovada",), geral="solicitacoes.pedidos_pendentes"),
     ]
 
 
@@ -169,7 +169,7 @@ PERFIS = {
     "gestor": (gestor, (("Fila de chamados", "chamados.fila_chamados"), ("Equipamentos", "campo.equipamentos"))),
     "logistica": (logistica, (("Abrir estoque", "logistica.estoque"),)),
     "administrador": (administrador, (
-        ("Revisar solicitações", "acesso.pedidos_pendentes"),
+        ("Revisar solicitações", "solicitacoes.pedidos_pendentes"),
         ("Cadastrar empresa", "administracao.empresas"),
         ("Cadastrar membro da equipe", "administracao.nova_conta"),
     )),

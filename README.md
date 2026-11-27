@@ -89,8 +89,11 @@ Abra o [Call2Help](http://127.0.0.1:5000) no navegador. Para parar o servidor, p
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `app.py` | Configuração do Flask, rotas de chamados e regra de prioridade |
-| `acesso.py` | Formulário de solicitação de acesso e comando de criação de administrador |
+| `app.py` | Configuração do Flask e registro dos Blueprints |
+| `chamados.py` | Rotas de chamados, atribuição, conversa e resolução |
+| `acesso.py` | Login, saída e criação de contas internas |
+| `solicitacoes.py` | Solicitação, aprovação e ativação de contas de clientes |
 | `templates/` | Páginas HTML renderizadas pelo Jinja |
+| `static/css/` | Estilos do portal divididos por área |
 | `sql/` | Scripts para montar e atualizar o banco PostgreSQL |
 | `requirements.txt` | Dependências Python do projeto |

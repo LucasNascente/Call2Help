@@ -40,17 +40,17 @@
             </form>
             <nav class="entrada-acessos" aria-label="Cadastro e primeiro acesso">
                 {% if session.get('primeiro_acesso') %}
-                <a href="{{ url_for('acesso.primeiro_acesso', token=session['primeiro_acesso']) }}">
+                <a href="{{ url_for('solicitacoes.primeiro_acesso', token=session['primeiro_acesso']) }}">
                     <span class="entrada-acesso-icone">{{ icone('solicitacoes') }}</span>
                     <span>Acompanhar primeiro acesso</span>{{ icone('dir') }}
                 </a>
                 {% else %}
-                <a href="{{ url_for('acesso.solicitar_acesso') }}">
+                <a href="{{ url_for('solicitacoes.solicitar_acesso') }}">
                     <span class="entrada-acesso-icone">{{ icone('solicitacoes') }}</span>
                     <span>Solicitar acesso</span>{{ icone('dir') }}
                 </a>
                 {% endif %}
-                <a href="{{ url_for('acesso.identificar_pedido') }}">
+                <a href="{{ url_for('solicitacoes.identificar_pedido') }}">
                     <span class="entrada-acesso-icone">{{ icone('chave') }}</span>
                     <span>Primeiro acesso pós-aprovação</span>{{ icone('dir') }}
                 </a>

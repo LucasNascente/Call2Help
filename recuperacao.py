@@ -7,8 +7,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
-from acesso import resposta_limite
-from limites_autenticacao import reservar_tentativa
+from limites_autenticacao import reservar_tentativa, resposta_limite
 from notificacoes import listar_notificacoes
 from perfil import CHAVES, identidade
 from senhas import REGRA_SENHA, senha_valida

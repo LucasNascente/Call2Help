@@ -35,7 +35,7 @@
 
             <div class="horizontal">
                 {% if session.get('admin_id') %}
-                    <a class="botao primario" href="{{ url_for('acesso.pedidos_pendentes') }}">
+                    <a class="botao primario" href="{{ url_for('solicitacoes.pedidos_pendentes') }}">
                         Solicitações de acesso
                     </a>
                 {% elif session.get('cliente_id') %}

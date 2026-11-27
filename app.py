@@ -12,6 +12,7 @@ from painel import painel
 from perfil import perfil as perfil_conta
 from recuperacao import recuperacao
 from seguranca import configurar_seguranca
+from solicitacoes import gerar_convite, solicitacoes
 
 
 load_dotenv()
@@ -19,7 +20,9 @@ app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 configurar_seguranca(app)
 app.register_blueprint(recuperacao)
+acesso.cli.add_command(gerar_convite)
 app.register_blueprint(acesso)
+app.register_blueprint(solicitacoes)
 app.register_blueprint(administracao)
 app.register_blueprint(perfil_conta)
 app.register_blueprint(campo)

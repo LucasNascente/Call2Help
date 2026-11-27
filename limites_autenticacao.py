@@ -3,7 +3,7 @@ from hmac import new as hmac_new
 from secrets import token_urlsafe
 
 import psycopg
-from flask import current_app, request
+from flask import current_app, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -12,6 +12,17 @@ LIMITE_ENDERECO = 40
 JANELA_MINUTOS = 15
 AVISO_LIMITE = "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente."
 HASH_RESERVA = generate_password_hash(token_urlsafe(32))
+
+
+# Mantém as contagens de primeiro acesso já gravadas antes da separação das rotas.
+ESCOPO_POR_ROTA = {"solicitacoes.identificar_pedido": "acesso.identificar_pedido"}
+
+
+def resposta_limite(template, segundos, **contexto):
+    return render_template(template, erro=AVISO_LIMITE, **contexto), 429, {
+        "Retry-After": str(segundos),
+        "Cache-Control": "no-store",
+    }
 
 
 def conferir_credencial(hash_salvo, senha):
@@ -23,7 +34,8 @@ def chave_limite(tipo, valor):
     segredo = current_app.secret_key
     if isinstance(segredo, str):
         segredo = segredo.encode("utf-8")
-    identificador = f"autenticacao:{request.endpoint}:{tipo}:{valor}".encode("utf-8")
+    escopo = ESCOPO_POR_ROTA.get(request.endpoint, request.endpoint)
+    identificador = f"autenticacao:{escopo}:{tipo}:{valor}".encode("utf-8")
     return hmac_new(segredo, identificador, sha256).hexdigest()
 
 
