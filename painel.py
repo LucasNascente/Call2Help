@@ -8,7 +8,7 @@ from perfil import identidade
 painel = Blueprint("painel", __name__)
 
 
-def secao(db, titulo, vazio, consulta, parametros=(), *, destino=None, geral=None):
+def secao(db, icone, titulo, vazio, consulta, parametros=(), *, destino=None, geral=None):
     linhas = db.execute(consulta, parametros).fetchall()
     for linha in linhas:
         if destino:
@@ -16,22 +16,23 @@ def secao(db, titulo, vazio, consulta, parametros=(), *, destino=None, geral=Non
             linha["link"] = url_for(rota, **{argumento: linha["id"]})
         elif geral:
             linha["link"] = url_for(geral)
-    return {"titulo": titulo, "vazio": vazio, "linhas": linhas}
+    return {"icone": icone, "titulo": titulo, "vazio": vazio, "linhas": linhas}
 
 
 def tecnico(db, usuario):
     id = usuario["id"]
     chamado = ("detalhes_chamado", "chamado_id")
     return [
-        secao(db, "Próximos prazos de resolução", "Nenhum atendimento com prazo pendente.",
+        secao(db, "tempo", "Prazos de resolução", "Nenhum atendimento com prazo pendente.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo,
-                     concat(s.prioridade, ' · ', s.situacao) AS detalhe, s.prazo_local AS data
+                     concat(s.prioridade, ' · ', s.situacao) AS detalhe, s.prazo_local AS data,
+                     s.situacao = 'Vencido' AS urgente
               FROM chamados c JOIN sla_chamados s ON s.id=c.id
               WHERE c.tecnico_id=%s AND c.status IN ('Aberto', 'Em atendimento') AND s.prazo IS NOT NULL
               ORDER BY s.prazo, c.id LIMIT 5
               """, (id,), destino=chamado),
-        secao(db, "Visitas agendadas", "Nenhuma visita agendada nos seus chamados.",
+        secao(db, "local", "Visitas agendadas", "Nenhuma visita agendada nos seus chamados.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo,
                      concat_ws(' · ', c.local_atendimento, u.nome) AS detalhe,
@@ -41,7 +42,7 @@ def tecnico(db, usuario):
               WHERE c.tecnico_id=%s AND v.status='Agendada'
               ORDER BY v.agendada_em, v.id LIMIT 5
               """, (id,), destino=("campo.chamado", "chamado_id")),
-        secao(db, "Peças aguardando instalação ou devolução", "Nenhuma retirada pendente nos seus chamados.",
+        secao(db, "arquivo", "Peças pendentes", "Nenhuma retirada pendente nos seus chamados.",
               """
               SELECT c.id, concat(p.pn, ' · ', p.nome) AS titulo,
                      concat(r.quantidade, ' un. · chamado #', c.id) AS detalhe
@@ -56,7 +57,7 @@ def tecnico(db, usuario):
 def gestor(db, _usuario):
     chamado = ("detalhes_chamado", "chamado_id")
     return [
-        secao(db, "Chamados sem responsável", "Todos os chamados abertos estão atribuídos.",
+        secao(db, "ticket", "Chamados sem responsável", "Todos os chamados abertos estão atribuídos.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo,
                      concat_ws(' · ', e.nome, s.prioridade) AS detalhe
@@ -64,16 +65,17 @@ def gestor(db, _usuario):
               WHERE c.status IN ('Aberto', 'Em atendimento') AND c.tecnico_id IS NULL
               ORDER BY s.horas NULLS LAST, c.criado_em, c.id LIMIT 5
               """, destino=chamado),
-        secao(db, "SLA vencido ou próximo do prazo", "Nenhum prazo vencido ou com vencimento nas próximas 8 horas.",
+        secao(db, "aviso", "SLA vencido ou próximo do prazo", "Nenhum prazo vencido ou com vencimento nas próximas 8 horas.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo,
                      concat(s.prioridade, ' · ', CASE WHEN s.situacao='Vencido'
-                            THEN 'Vencido' ELSE 'Vence em até 8 h' END) AS detalhe, s.prazo_local AS data
+                            THEN 'Vencido' ELSE 'Vence em até 8 h' END) AS detalhe, s.prazo_local AS data,
+                     s.situacao = 'Vencido' AS urgente
               FROM chamados c JOIN sla_chamados s ON s.id=c.id
               WHERE c.status IN ('Aberto', 'Em atendimento') AND s.prazo <= CURRENT_TIMESTAMP + interval '8 hours'
               ORDER BY s.prazo, c.id LIMIT 5
               """, destino=chamado),
-        secao(db, "Carga da equipe técnica", "Nenhum técnico cadastrado.",
+        secao(db, "participantes", "Carga da equipe técnica", "Nenhum técnico cadastrado.",
               """
               SELECT u.nome AS titulo, concat('N', u.nivel_tecnico, ' · ', count(c.id), ' em atendimento') AS detalhe
               FROM usuarios u LEFT JOIN chamados c ON c.tecnico_id=u.id AND c.status='Em atendimento'
@@ -85,17 +87,17 @@ def gestor(db, _usuario):
 
 def logistica(db, _usuario):
     return [
-        secao(db, "Peças sem estoque", "Nenhuma peça cadastrada está com saldo zero.",
+        secao(db, "arquivo", "Peças sem estoque", "Nenhuma peça cadastrada está com saldo zero.",
               "SELECT concat(pn, ' · ', nome) AS titulo FROM pecas WHERE estoque=0 ORDER BY pn LIMIT 5",
               geral="logistica.estoque"),
-        secao(db, "Reposições aguardando recebimento", "Nenhuma reposição pendente.",
+        secao(db, "tempo", "Reposições aguardando recebimento", "Nenhuma reposição pendente.",
               """
               SELECT concat(p.pn, ' · ', p.nome) AS titulo, concat(r.quantidade, ' un.') AS detalhe,
                      r.solicitado_em AT TIME ZONE 'America/Sao_Paulo' AS data
               FROM reposicoes_pecas r JOIN pecas p ON p.id=r.peca_id
               WHERE r.recebido_em IS NULL ORDER BY r.solicitado_em, r.id LIMIT 5
               """, geral="logistica.estoque"),
-        secao(db, "Movimentações recentes", "Nenhuma movimentação registrada.",
+        secao(db, "fila", "Movimentações recentes", "Nenhuma movimentação registrada.",
               """
               WITH movimentos AS (
                   SELECT p.pn, p.nome, r.quantidade, 'Reposição recebida' AS operacao, r.recebido_em AS quando
@@ -124,9 +126,9 @@ def administrador(db, _usuario):
         ORDER BY s.criado_em, s.id LIMIT 5
     """
     return [
-        secao(db, "Solicitações pendentes", "Nenhuma solicitação aguardando aprovação.",
+        secao(db, "solicitacoes", "Solicitações pendentes", "Nenhuma solicitação aguardando aprovação.",
               pendencias, ("Pendente",), geral="acesso.pedidos_pendentes"),
-        secao(db, "Contas aguardando ativação", "Nenhuma conta aguardando primeiro acesso.",
+        secao(db, "chave", "Contas aguardando ativação", "Nenhuma conta aguardando primeiro acesso.",
               pendencias, ("Aprovada",), geral="acesso.pedidos_pendentes"),
     ]
 
@@ -135,20 +137,20 @@ def cliente(db, usuario):
     dados = (usuario["id"], usuario["empresa_id"])
     chamado = ("detalhes_chamado", "chamado_id")
     return [
-        secao(db, "Meus chamados em andamento", "Você não tem chamados em andamento.",
+        secao(db, "ticket", "Meus chamados em andamento", "Você não tem chamados em andamento.",
               """
               SELECT id, concat('#', id, ' · ', titulo) AS titulo, status AS detalhe
               FROM chamados WHERE autor_id=%s AND empresa_id=%s AND status IN ('Aberto', 'Em atendimento')
               ORDER BY criado_em DESC, id DESC LIMIT 5
               """, dados, destino=chamado),
-        secao(db, "Compartilhados comigo", "Nenhum chamado foi compartilhado com você.",
+        secao(db, "participantes", "Compartilhados comigo", "Nenhum chamado foi compartilhado com você.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo, c.status AS detalhe
               FROM participantes_chamado p JOIN chamados c ON c.id=p.chamado_id
               WHERE p.cliente_id=%s AND c.empresa_id=%s
               ORDER BY p.convidado_em DESC, c.id DESC LIMIT 5
               """, dados, destino=chamado),
-        secao(db, "Aguardando sua confirmação", "Nenhuma resolução aguardando sua ciência.",
+        secao(db, "ok", "Aguardando sua confirmação", "Nenhuma resolução aguardando sua ciência.",
               """
               SELECT c.id, concat('#', c.id, ' · ', c.titulo) AS titulo,
                      r.criado_em AT TIME ZONE 'America/Sao_Paulo' AS data
@@ -193,4 +195,6 @@ def inicio():
             return redirect(url_for("acesso.login"), code=303)
         montar_secoes, atalhos = PERFIS[perfil]
         secoes = montar_secoes(db, usuario)
-    return render_template("painel.html", usuario=usuario, secoes=secoes, atalhos=atalhos)
+    return render_template(
+        "painel.html", usuario=usuario, perfil=perfil, secoes=secoes, atalhos=atalhos,
+    )

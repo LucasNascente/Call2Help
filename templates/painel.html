@@ -1,32 +1,48 @@
 {% extends "base.html" %}
+{% from 'componentes.html' import icone %}
 {% block titulo %}Início{% endblock %}
 {% block caminho %}Início{% endblock %}
 
 {% block conteudo %}
-<header class="cabecalho">
-    <h1>Olá, {{ usuario.nome.split()|first|default(usuario.nome) }}</h1>
-    <div class="horizontal painel-atalhos">
-        {% for rotulo, rota in atalhos %}
-            <a class="botao{% if loop.first %} primario{% endif %}" href="{{ url_for(rota) }}">{{ rotulo }}</a>
-        {% endfor %}
+{% set papeis = {'tecnico':'Atendimento técnico','gestor':'Gestão de chamados','logistica':'Logística','administrador':'Administração','cliente':'Portal do cliente'} %}
+<header class="painel-hero">
+    <div class="painel-hero-conteudo">
+        <p class="painel-hero-perfil">{{ papeis[perfil] }}</p>
+        <h1>Olá, {{ usuario.nome.split()|first|default(usuario.nome) }}</h1>
+        <div class="horizontal painel-atalhos">
+            {% for rotulo, rota in atalhos %}
+                <a class="botao{% if loop.first %} primario{% endif %}" href="{{ url_for(rota) }}">
+                    {{ rotulo }}{% if loop.first %}{{ icone('dir') }}{% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="painel-hero-arte" aria-hidden="true">
+        <img src="{{ url_for('static', filename='img/simbolo.png') }}" width="413" height="670" alt="">
     </div>
 </header>
 <div class="painel-secoes">
     {% for secao in secoes %}
     <section class="cartao painel-secao" aria-labelledby="painel-secao-{{ loop.index }}">
-        <h2 id="painel-secao-{{ loop.index }}">{{ secao.titulo }}</h2>
+        <header class="painel-secao-titulo">
+            <span class="painel-secao-icone">{{ icone(secao.icone) }}</span>
+            <h2 id="painel-secao-{{ loop.index }}">{{ secao.titulo }}</h2>
+        </header>
         {% if secao.linhas %}
         <ul class="painel-lista">
             {% for linha in secao.linhas %}
-            <li>
-                {% if linha.link %}<a href="{{ linha.link }}">{{ linha.titulo }}</a>
+            <li{% if linha.urgente %} class="painel-urgente"{% endif %}>
+                {% if linha.link %}
+                <a class="painel-linha-link" href="{{ linha.link }}">
+                    <strong>{{ linha.titulo }}</strong>{{ icone('dir') }}
+                </a>
                 {% else %}<strong>{{ linha.titulo }}</strong>{% endif %}
                 {% if linha.detalhe %}<small>{{ linha.detalhe }}</small>{% endif %}
                 {% if linha.data %}<time datetime="{{ linha.data.isoformat() }}">{{ linha.data.strftime('%d/%m/%Y às %H:%M') }}</time>{% endif %}
             </li>
             {% endfor %}
         </ul>
-        {% else %}<p>{{ secao.vazio }}</p>{% endif %}
+        {% else %}<p class="painel-vazio">{{ secao.vazio }}</p>{% endif %}
     </section>
     {% endfor %}
 </div>
