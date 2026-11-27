@@ -25,6 +25,7 @@
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif gestor %}
         {% set itens = [('fila_chamados',url_for('fila_chamados'),'fila','Fila de chamados'),
+                        ('campo.equipamentos',url_for('campo.equipamentos'),'local','Equipamentos'),
                         ('acesso.login',url_for('acesso.login'),'perfil','Perfil')] %}
     {% elif tecnico %}
         {% set itens = [('meus_atendimentos',url_for('meus_atendimentos'),'ticket','Meus atendimentos'),

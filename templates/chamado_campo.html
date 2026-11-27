@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Equipamento e visitas{% endblock %}{% block caminho %}Atendimento de campo{% endblock %}
+{% macro token() %}<input type="hidden" name="token_campo" value="{{ session.token_campo }}">{% endmacro %}
+{% block conteudo %}
+<a class="voltar" href="{{ url_for('detalhes_chamado', chamado_id=item.id) }}">Voltar ao chamado #{{ item.id }}</a>
+<header class="cabecalho"><h1>Equipamento e visitas</h1><p>{{ item.titulo }}</p></header>
+<div class="leitura pilha">
+    <section class="cartao perfil-cartao pilha">
+        <h2>Equipamento</h2>
+        {% if item.equipamento_id %}<a href="{{ url_for('campo.equipamento', equipamento_id=item.equipamento_id) }}">{{ item.equipamento }}</a>
+        {% else %}<p>Nenhum equipamento vinculado.</p>{% endif %}
+        {% if equipamentos %}
+        <form class="pilha" method="post">{{ token() }}
+            <label class="campo">Equipamento da empresa<select name="equipamento_id" required>
+                <option value="">Selecione</option>{% for e in equipamentos %}<option value="{{ e.id }}"{% if e.id == item.equipamento_id %} selected{% endif %}>{{ e.nome }} · {{ e.patrimonio }}</option>{% endfor %}
+            </select></label>
+            <button class="botao" name="acao" value="vincular">Vincular equipamento</button>
+        </form>
+        {% endif %}
+    </section>
+    <section class="cartao perfil-cartao pilha">
+        <h2>Visitas técnicas</h2>
+        {% if editavel and item.tecnico_id %}
+        <form class="pilha" method="post">{{ token() }}
+            <label class="campo">Data e hora da visita (horário de Brasília)<input type="datetime-local" name="horario" required></label>
+            <button class="botao primario" name="acao" value="agendar">Agendar visita</button>
+        </form>
+        {% endif %}
+        {% for v in visitas %}
+        <article class="pilha">
+            <strong>{{ v.horario.strftime('%d/%m/%Y às %H:%M') }} · {{ v.tecnico }} · {{ v.status }}</strong>
+            {% if v.observacao %}<p class="texto-livre">{{ v.observacao }}</p>{% endif %}
+            {% if v.status == 'Agendada' %}
+            <form class="pilha" method="post">{{ token() }}
+                <input type="hidden" name="visita_id" value="{{ v.id }}">
+                <label class="campo">Resultado ou motivo<textarea name="observacao" maxlength="1000" rows="2"></textarea></label>
+                <div class="horizontal"><button class="botao" name="acao" value="realizar">Registrar realização</button><button class="botao" name="acao" value="cancelar">Cancelar visita</button></div>
+            </form>
+            {% endif %}
+        </article>
+        {% else %}<p>Nenhuma visita registrada.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}

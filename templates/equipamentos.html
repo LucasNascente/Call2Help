@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Equipamentos{% endblock %}{% block caminho %}Equipamentos{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Equipamentos</h1></header>
+{% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
+<div class="leitura pilha">
+    <form class="cartao perfil-cartao pilha" method="post">
+        <h2>Cadastrar equipamento</h2>
+        <input type="hidden" name="token_campo" value="{{ session.token_campo }}">
+        <label class="campo">Empresa<select name="empresa_id" required>
+            <option value="">Selecione</option>{% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}
+        </select></label>
+        <label class="campo">Patrimônio ou número de série<input name="patrimonio" required maxlength="80"></label>
+        <label class="campo">Nome<input name="nome" required maxlength="120"></label>
+        <label class="campo">Local<input name="local" maxlength="200"></label>
+        <button class="botao primario">Cadastrar equipamento</button>
+    </form>
+    <section class="cartao perfil-cartao pilha">
+        <h2>Equipamentos cadastrados</h2>
+        {% for item in equipamentos %}
+        <p><a href="{{ url_for('campo.equipamento', equipamento_id=item.id) }}">{{ item.nome }} · {{ item.patrimonio }}</a><br><small>{{ item.empresa }}{% if item.local %} · {{ item.local }}{% endif %}</small></p>
+        {% else %}<p>Nenhum equipamento cadastrado.</p>{% endfor %}
+    </section>
+</div>
+{% endblock %}

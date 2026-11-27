@@ -81,6 +81,10 @@
             </dl>
         </section>
 
+        {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) %}
+        <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a></section>
+        {% endif %}
+
         {% if tecnicos|default([]) %}
             <section>
                 <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>

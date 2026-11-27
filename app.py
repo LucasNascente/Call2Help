@@ -15,6 +15,7 @@ from administracao import administracao
 from conversa import ler_anexo, listar_historico, participantes_da_conversa
 from fotos import preparar_foto, resposta_foto
 from perfil import perfil as perfil_conta
+from campo import campo
 
 
 load_dotenv()
@@ -23,6 +24,7 @@ app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.register_blueprint(acesso)
 app.register_blueprint(administracao)
 app.register_blueprint(perfil_conta)
+app.register_blueprint(campo)
 
 
 # As rotas de chamados consultam o perfil atual da conta antes de acessar dados.
