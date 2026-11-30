@@ -1,13 +1,12 @@
 import re
 
 import click
-from flask import Blueprint, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
-from autenticacao import CONTA_ATIVA
+from autenticacao import CONTA_ATIVA, abrir_sessao, encerrar_sessao
 from limites_autenticacao import conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa, resposta_limite
-from seguranca import iniciar_sessao
 from senhas import REGRA_SENHA, senha_valida
 
 from banco import banco
@@ -47,14 +46,8 @@ def login():
             ).fetchone()
 
         # Abre uma sessão nova depois de conferir a credencial.
-        if conferir_credencial(usuario["senha_hash"] if usuario else None, senha):
+        if conferir_credencial(usuario["senha_hash"] if usuario else None, senha) and abrir_sessao(usuario):
             limpar_tentativas_da_conta(email)
-            session.clear()
-            iniciar_sessao()
-            session["sessao_versao"] = usuario["sessao_versao"]
-
-            session["user_id"] = usuario["id"]
-
             return redirect(url_for("painel.inicio"), code=303)
 
         # Usa a mesma mensagem para e-mail desconhecido e senha incorreta.
@@ -66,15 +59,7 @@ def login():
 # Encerra a sessão quando o usuário envia o formulário Sair.
 @acesso.post("/sair")
 def sair():
-    usuario = g.get("usuario")
-    if usuario:
-        with banco() as db:
-            db.execute(
-                "UPDATE usuarios SET sessao_versao=sessao_versao+1 WHERE id=%s AND sessao_versao=%s",
-                (usuario["id"], usuario["sessao_versao"]),
-            )
-
-    session.clear()
+    encerrar_sessao()
     return redirect(url_for("acesso.login"), code=303)
 
 

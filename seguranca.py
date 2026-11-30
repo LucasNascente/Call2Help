@@ -1,8 +1,7 @@
 from datetime import timedelta
 from secrets import compare_digest, token_urlsafe
-from time import time
 
-from flask import abort, current_app, flash, redirect, request, session, url_for
+from flask import abort, request, session
 from markupsafe import Markup
 
 from autenticacao import carregar_usuario
@@ -29,11 +28,6 @@ def configurar_seguranca(app):
     app.add_template_global(campo_csrf)
 
 
-def iniciar_sessao():
-    session.permanent = True
-    session["sessao_iniciada"] = int(time())
-
-
 def campo_csrf():
     if "csrf_token" not in session:
         session["csrf_token"] = token_urlsafe(32)
@@ -43,16 +37,6 @@ def campo_csrf():
 def proteger_requisicao():
     if request.endpoint == "static":
         return
-
-    usuario_id = session.get("user_id")
-    if usuario_id is not None:
-        inicio = session.get("sessao_iniciada")
-        if inicio is None:
-            iniciar_sessao()
-        elif time() >= inicio + current_app.permanent_session_lifetime.total_seconds():
-            session.clear()
-            flash("Sua sessão terminou. Entre novamente para continuar.")
-            return redirect(url_for("acesso.login"), code=303)
 
     if request.method not in METODOS_COM_CSRF or request.endpoint is None:
         return

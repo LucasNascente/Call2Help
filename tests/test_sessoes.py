@@ -3,14 +3,15 @@ import pytest
 from conftest import SENHA, enviar, entrar
 
 
-def test_logout_revoga_sessoes(sistema):
+def test_logout_revoga_apenas_a_sessao_atual(sistema):
     app, db, ids, _ = sistema
     primeira = entrar(app, "gestor")
     segunda = entrar(app, "gestor")
     assert enviar(primeira, "/sair").status_code == 303
     assert primeira.get("/fila").location == "/login"
-    assert segunda.get("/fila").location == "/login"
-    assert db.execute("SELECT sessao_versao FROM usuarios WHERE id=%s", (ids["gestor"],)).fetchone() == (1,)
+    assert segunda.get("/fila").status_code == 200
+    assert db.execute("SELECT count(*) FROM sessoes WHERE usuario_id=%s", (ids["gestor"],)).fetchone() == (1,)
+    assert db.execute("SELECT sessao_versao FROM usuarios WHERE id=%s", (ids["gestor"],)).fetchone() == (0,)
 
 
 @pytest.mark.parametrize("campos", (
@@ -76,3 +77,10 @@ def test_admin_desativa_cliente_sem_afetar_empresa(sistema):
     assert "Conta desativada" in admin.get("/admin/clientes").get_data(as_text=True)
     assert enviar(admin, rota, acao="reativar").location == "/admin/clientes"
     assert entrar(app, "cliente").get("/chamados").status_code == 200
+
+
+def test_sessao_expira_no_servidor(sistema):
+    app, db, ids, _ = sistema
+    gestor = entrar(app, "gestor")
+    db.execute("UPDATE sessoes SET expira_em=CURRENT_TIMESTAMP WHERE usuario_id=%s", (ids["gestor"],))
+    assert gestor.get("/fila").location == "/login"

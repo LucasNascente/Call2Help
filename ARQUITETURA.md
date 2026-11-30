@@ -4,9 +4,9 @@ O portal é um monólito Flask com páginas Jinja. Blueprints dividem o código 
 
 ## Requisições e sessões
 
-Uma sessão assinada guarda o ID do usuário, a versão da sessão e o horário de início. `autenticacao.py` carrega a conta ativa em `g.usuario`. Rotas e blueprints usam essa identidade para aplicar as permissões do perfil. As consultas de detalhe, imagens e anexos também verificam o acesso ao registro.
+O cookie assinado carrega um identificador aleatório. O PostgreSQL guarda apenas o hash desse identificador, a conta, a versão e o prazo de oito horas. A migração exige novo login para cookies emitidos antes dessa mudança. `autenticacao.py` carrega a conta ativa em `g.usuario`. Rotas e blueprints usam essa identidade para aplicar as permissões do perfil. As consultas de detalhe, imagens e anexos também verificam o acesso ao registro.
 
-O formulário global de CSRF protege os métodos de escrita. Logout revoga todas as sessões da conta. A troca autenticada de e-mail ou senha revoga as outras sessões e atualiza a versão da sessão atual. Recuperação de senha e desativação revogam as sessões existentes. A desativação preserva os registros e permite que o gestor redistribua chamados pendentes.
+O formulário global de CSRF protege os métodos de escrita. A ação Sair revoga somente a sessão daquele aparelho. A versão da conta serve para revogação em conjunto. A troca autenticada de e-mail ou senha avança essa versão e atualiza a sessão atual na mesma transação. Recuperação de senha e desativação revogam as sessões existentes. Escolhemos PostgreSQL para aproveitar as transações existentes e manter a revogação consistente entre processos. A desativação preserva os registros e permite que o gestor redistribua chamados pendentes.
 
 ## Persistência
 

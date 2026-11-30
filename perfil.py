@@ -1,7 +1,7 @@
 import re
 
 import psycopg
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -100,13 +100,15 @@ def conta():
     acao = request.form.get("acao", "")
     with banco(row_factory=dict_row) as conexao:
         usuario = conexao.execute(consulta, (usuario_id, papel)).fetchone()
-        if not usuario or usuario["sessao_versao"] != session["sessao_versao"]:
+        if not usuario or usuario["sessao_versao"] != g.usuario["sessao_versao"]:
             session.clear()
             return redirect(url_for("acesso.login"), code=303)
         if request.method == "POST":
             try:
                 with conexao.transaction():
                     nova_versao = atualizar(conexao, usuario, acao)
+                    if nova_versao is not None:
+                        conexao.execute("UPDATE sessoes SET versao=%s WHERE token_hash=%s", (nova_versao, g.sessao_hash))
             except ValueError as exc:
                 erro = str(exc)
             except psycopg.errors.UniqueViolation:
@@ -114,8 +116,6 @@ def conta():
             else:
                 sucesso = True
     if request.method == "POST" and sucesso:
-        if nova_versao is not None:
-            session["sessao_versao"] = nova_versao
         flash("Perfil atualizado.")
         return redirect(url_for("perfil.conta"), code=303)
     return render_template("minha_conta.html", usuario=usuario, erro=erro, acao=acao)
