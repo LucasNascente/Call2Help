@@ -14,7 +14,7 @@ def intervalo(pagina):
 
 def paginar(linhas, pagina, parametro="pagina"):
     argumentos = dict(request.view_args or {})
-    for chave in ("pagina", "pagina_reposicoes", "q", "prioridade", "categoria"):
+    for chave in ("pagina", "pagina_reposicoes", "q", "prioridade", "categoria", "situacao"):
         if chave in request.args:
             argumentos[chave] = request.args[chave]
     anterior = url_for(request.endpoint, **{**argumentos, parametro: pagina - 1}) if pagina > 1 else None

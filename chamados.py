@@ -16,6 +16,7 @@ from atendimento import (
 from autenticacao import verificar_perfil
 from categorias import CATEGORIAS
 from email_fila import notificar_chamado
+from espera import SITUACOES_ESPERA, mudar_espera, retomar_por_resposta
 from conversa import ler_anexo, listar_historico, participantes_da_conversa
 from fotos import preparar_foto, resposta_foto
 
@@ -40,6 +41,7 @@ PERFIS_POR_ROTA = {
     "chamados.atribuir_chamado": {"gestor"},
     "chamados.meus_atendimentos": {"tecnico"},
     "chamados.resolver_chamado": {"tecnico"},
+    "chamados.espera": {"gestor", "tecnico"},
     "chamados.baixar_relatorio": {"cliente", "gestor", "tecnico"},
     "chamados.responder_relatorio": {"cliente"},
 }
@@ -166,6 +168,9 @@ def detalhes_chamado(chamado_id):
         tecnicos = []
         if perfil == "gestor" and chamado["status"] in ("Aberto", "Em atendimento"):
             tecnicos = repositorio.listar_tecnicos_disponiveis(conexao, chamado["categoria"])
+        pausa = repositorio.buscar_pausa_aberta(conexao, chamado_id) if chamado["status"] in SITUACOES_ESPERA else None
+        reposicoes = (repositorio.listar_reposicoes_pendentes(conexao)
+                      if perfil in {"gestor", "tecnico"} and chamado["status"] == "Em atendimento" else [])
     atribuicao = {}
     if perfil == "gestor" and request.method == "GET":
         tentativa = session.get("erro_atribuicao", {})
@@ -190,9 +195,30 @@ def detalhes_chamado(chamado_id):
         visualizacoes=visualizacoes,
         pode_convidar=pode_convidar,
         convidados=convidados,
+        pausa=pausa,
+        reposicoes=reposicoes,
         rota_voltar=rota_voltar,
         rotulo_voltar=rotulo_voltar,
     )
+
+@chamados.post("/chamados/<int:chamado_id>/espera")
+def espera(chamado_id):
+    acao = request.form.get("acao")
+    motivo = request.form.get("motivo", "").strip()
+    if acao not in (*SITUACOES_ESPERA, "retomar"):
+        abort(400, description="Selecione um motivo de espera ou retome o atendimento.")
+    if acao != "retomar" and not 1 <= len(motivo) <= 500:
+        abort(400, description="Descreva o motivo da pausa em até 500 caracteres.")
+    try:
+        mudar_espera(chamado_id, g.usuario, acao, motivo, request.form.get("reposicao_id", type=int))
+    except ChamadoNaoEncontrado:
+        abort(404)
+    except ConflitoAtendimento as erro:
+        flash(str(erro), "erro")
+    else:
+        flash("Situação do atendimento atualizada.")
+    return redirect(url_for("chamados.detalhes_chamado", chamado_id=chamado_id, _anchor="espera"), code=303)
+
 
 @chamados.post("/chamados/<int:chamado_id>/participantes")
 def participantes_chamado(chamado_id):
@@ -243,7 +269,7 @@ def enviar_mensagem(chamado_id):
         abort(400, description="Escreva uma mensagem de até 4.000 caracteres ou envie um anexo.")
 
     with banco(row_factory=dict_row) as conexao:
-        chamado = repositorio.bloquear_para_conversa(conexao, chamado_id, g.usuario)
+        chamado = repositorio.bloquear_para_conversa(conexao, chamado_id, g.usuario, atualizar=g.usuario["perfil"] == "cliente")
         if not chamado or not participantes_da_conversa(chamado, g.usuario):
             abort(404)
         if chamado["status"] == "Encerrado":
@@ -253,6 +279,8 @@ def enviar_mensagem(chamado_id):
 
         if g.usuario["perfil"] == "tecnico":
             notificar_chamado(conexao, chamado_id, "O técnico respondeu ao seu chamado.")
+        elif chamado["status"] == "Aguardando cliente":
+            retomar_por_resposta(conexao, chamado_id)
 
     return redirect(url_for("chamados.detalhes_chamado", chamado_id=chamado_id, _anchor=f"mensagem-{mensagem['id']}"), code=303)
 
@@ -398,12 +426,15 @@ def fila_chamados():
     categoria = request.args.get("categoria", "")
     if categoria not in CATEGORIAS:
         categoria = ""
+    situacao = request.args.get("situacao", "")
+    if situacao not in ("Aberto", "Em atendimento", *SITUACOES_ESPERA):
+        situacao = ""
     with banco(row_factory=dict_row) as conexao:
-        chamados = repositorio.listar_fila(conexao, busca, prioridade, categoria, *intervalo(pagina))
+        chamados = repositorio.listar_fila(conexao, busca, prioridade, categoria, situacao, *intervalo(pagina))
     chamados, navegacao = paginar(chamados, pagina)
 
     return render_template(
         "fila_chamados.html",
         nome_projeto="Call2Help",
-        chamados=chamados, navegacao=navegacao, busca=busca, prioridade_filtro=prioridade, categoria_filtro=categoria,
+        chamados=chamados, navegacao=navegacao, busca=busca, prioridade_filtro=prioridade, categoria_filtro=categoria, situacao_filtro=situacao,
     )

@@ -23,7 +23,7 @@
 {% endfor %}
 {%- endmacro %}
 {% macro estado(valor) -%}
-{% set classe = {'Aberto':'aberto','Em atendimento':'atendimento','Aguardando':'aguardando','Resolvido':'resolvido','Encerrado':'encerrado'} %}
+{% set classe = {'Aberto':'aberto','Em atendimento':'atendimento','Aguardando':'aguardando','Aguardando peça':'aguardando','Aguardando cliente':'aguardando','Resolvido':'resolvido','Encerrado':'encerrado'} %}
 <span class="estado {{ classe.get(valor, 'aberto') }}">{{ valor }}</span>
 {%- endmacro %}
 {% macro prioridade(valor) -%}

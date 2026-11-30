@@ -54,7 +54,7 @@ def buscar_detalhes(conexao, chamado_id, usuario):
         f"""
         SELECT c.id, c.titulo, c.categoria, c.descricao, c.status, c.impacto,
                c.local_atendimento, e.nome AS empresa, (c.foto_arquivo IS NOT NULL OR c.foto_problema IS NOT NULL) AS tem_foto,
-               c.nivel_exigido, u.nivel_tecnico AS nivel_responsavel,
+               c.nivel_exigido, s.tempo_pausado, u.nivel_tecnico AS nivel_responsavel,
                s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
                autor.email AS email_contato, autor.telefone AS telefone_contato,
@@ -135,7 +135,8 @@ def listar_tecnicos_disponiveis(conexao, categoria):
     ).fetchall()
 
 
-def bloquear_para_conversa(conexao, chamado_id, usuario):
+def bloquear_para_conversa(conexao, chamado_id, usuario, *, atualizar=False):
+    bloqueio = "FOR UPDATE OF c" if atualizar else "FOR SHARE OF c"
     return conexao.execute(
         """
         SELECT c.autor_id, c.tecnico_id, c.empresa_id, c.status,
@@ -143,8 +144,7 @@ def bloquear_para_conversa(conexao, chamado_id, usuario):
                        WHERE p.chamado_id=c.id AND p.cliente_id=%(usuario)s) AS convidado
         FROM chamados c WHERE c.id=%(chamado)s AND
           (%(perfil)s <> 'cliente' OR c.empresa_id=%(empresa)s)
-        FOR SHARE OF c
-        """,
+        """ + bloqueio,
         parametros_chamado(chamado_id, usuario),
     ).fetchone()
 
@@ -233,7 +233,7 @@ def listar_equipe(conexao):
     ).fetchall()
 
 
-def listar_fila(conexao, busca, prioridade, categoria, limite, deslocamento):
+def listar_fila(conexao, busca, prioridade, categoria, situacao, limite, deslocamento):
     return conexao.execute(
         """
         SELECT c.id, c.titulo, c.categoria, c.status, s.prioridade,
@@ -244,12 +244,26 @@ def listar_fila(conexao, busca, prioridade, categoria, limite, deslocamento):
         FROM chamados AS c
         LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
         JOIN sla_chamados s ON s.id=c.id
-        WHERE c.status IN ('Aberto', 'Em atendimento')
+        WHERE c.status IN ('Aberto', 'Em atendimento', 'Aguardando peça', 'Aguardando cliente')
           AND (%s='' OR strpos(lower(c.titulo), lower(%s))>0 OR c.id::text=%s)
           AND (%s='' OR coalesce(s.prioridade, 'Sem dados')=%s)
-          AND (%s='' OR c.categoria=%s)
+          AND (%s='' OR c.categoria=%s) AND (%s='' OR c.status=%s)
         ORDER BY s.horas NULLS LAST, s.prazo, c.criado_em, c.id
         LIMIT %s OFFSET %s
         """,
-        (busca, busca, busca.removeprefix('#'), prioridade, prioridade, categoria, categoria, limite, deslocamento),
+        (busca, busca, busca.removeprefix('#'), prioridade, prioridade, categoria, categoria, situacao, situacao, limite, deslocamento),
+    ).fetchall()
+
+
+def buscar_pausa_aberta(conexao, chamado_id):
+    return conexao.execute(
+        """SELECT p.motivo, p.inicio AT TIME ZONE 'America/Sao_Paulo' AS inicio, p.reposicao_id
+           FROM pausas_chamado p WHERE p.chamado_id=%s AND p.fim IS NULL""", (chamado_id,),
+    ).fetchone()
+
+
+def listar_reposicoes_pendentes(conexao):
+    return conexao.execute(
+        """SELECT r.id, p.pn, p.nome FROM reposicoes_pecas r JOIN pecas p ON p.id=r.peca_id
+           WHERE r.recebido_em IS NULL ORDER BY r.solicitado_em DESC, r.id DESC LIMIT 50""",
     ).fetchall()

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from smtplib import SMTPDataError
 
 import pytest
@@ -18,6 +19,36 @@ def iniciar_chamado(sistema, *, categoria="Hardware"):
     identificado = int(rota.rsplit("/", 1)[1])
     assert enviar(gestor, rota + "/atribuir", tecnico_id=ids["tecnico"]).status_code == 303
     return rota, identificado, cliente, gestor, tecnico
+
+
+def resolver(tecnico, rota):
+    return enviar(tecnico, rota + "/resolver", diagnostico="Falha localizada", servico_realizado="Reparo",
+                  conclusao_atendimento="Teste concluído", teste_aprovado="sim")
+
+
+def test_pausa_sla_e_reposicao_retomam_o_chamado(sistema):
+    app, db, _, _ = sistema
+    rota, chamado, cliente, _, tecnico = iniciar_chamado(sistema)
+    assert enviar(cliente, rota + "/espera", acao="Aguardando cliente", motivo="Teste").status_code == 403
+    assert enviar(tecnico, rota + "/espera", acao="Aguardando cliente", motivo="Aguardando informação").status_code == 303
+    assert "Contagem pausada" in cliente.get(rota).get_data(as_text=True)
+    db.execute("UPDATE chamados SET criado_em=CURRENT_TIMESTAMP - interval '6 hours' WHERE id=%s", (chamado,))
+    db.execute("UPDATE pausas_chamado SET inicio=CURRENT_TIMESTAMP - interval '4 hours' WHERE chamado_id=%s", (chamado,))
+    situacao, horas = db.execute("SELECT situacao, tempo_util FROM sla_chamados WHERE id=%s", (chamado,)).fetchone()
+    assert situacao == "Pausado"
+    assert abs(horas - timedelta(hours=2)) < timedelta(seconds=1)
+    assert resolver(tecnico, rota).status_code == 409
+    assert enviar(cliente, rota + "/mensagens", mensagem="Enviei a informação que faltava.").status_code == 303
+    assert db.execute("SELECT situacao FROM sla_chamados WHERE id=%s", (chamado,)).fetchone() == ("No prazo",)
+    logistica = entrar(app, "logistica")
+    assert enviar(logistica, "/estoque", acao="cadastrar", pn="AB12", nome="Fonte").status_code == 303
+    assert enviar(logistica, "/estoque", acao="solicitar", pn="AB12", quantidade=2).status_code == 303
+    reposicao = db.execute("SELECT id FROM reposicoes_pecas").fetchone()[0]
+    assert enviar(tecnico, rota + "/espera", acao="Aguardando peça", motivo="Falta fonte",
+                  reposicao_id=reposicao).status_code == 303
+    assert enviar(logistica, "/estoque", acao="receber", reposicao_id=reposicao).status_code == 303
+    assert db.execute("SELECT status FROM chamados WHERE id=%s", (chamado,)).fetchone() == ("Em atendimento",)
+    assert db.execute("SELECT count(*) FROM pausas_chamado WHERE chamado_id=%s AND fim IS NOT NULL", (chamado,)).fetchone() == (2,)
 
 
 def test_categoria_sugere_tecnico(sistema):
@@ -83,3 +114,33 @@ def test_aprovacao_e_recuperacao_entram_na_fila(smtp_simulado):
     caminho = "/" + reset[1].split("/", 3)[-1]
     assert caminho.startswith("/redefinir-senha/")
     assert navegador.get(caminho).status_code == 200
+
+
+def test_reabertura_nao_carrega_pausa_do_ciclo_anterior(sistema):
+    _, db, ids, _ = sistema
+    _, chamado, _, _, _ = iniciar_chamado(sistema)
+    db.execute("UPDATE chamados SET criado_em=CURRENT_TIMESTAMP - interval '10 hours' WHERE id=%s", (chamado,))
+    db.execute(
+        """INSERT INTO pausas_chamado (chamado_id, usuario_id, situacao, motivo, inicio, fim)
+           VALUES (%s,%s,'Aguardando cliente','Informação pendente',
+                   CURRENT_TIMESTAMP - interval '9 hours',CURRENT_TIMESTAMP - interval '7 hours')""",
+        (chamado, ids["tecnico"]),
+    )
+    db.execute(
+        """INSERT INTO relatorios_chamado
+               (chamado_id,tecnico_id,diagnostico,servico_realizado,conclusao_atendimento,
+                criado_em,resposta_cliente,respondido_em,motivo_reabertura)
+           VALUES (%s,%s,'Diagnóstico','Reparo','Concluído',CURRENT_TIMESTAMP - interval '6 hours',
+                   'reaberto',CURRENT_TIMESTAMP - interval '5 hours','Falha voltou')""",
+        (chamado, ids["tecnico"]),
+    )
+    assert db.execute("SELECT situacao FROM sla_chamados WHERE id=%s", (chamado,)).fetchone() == ("Vencido",)
+    db.execute(
+        """INSERT INTO pausas_chamado (chamado_id, usuario_id, situacao, motivo, inicio, fim)
+           VALUES (%s,%s,'Aguardando peça','Peça pendente',
+                   CURRENT_TIMESTAMP - interval '4 hours',CURRENT_TIMESTAMP - interval '2 hours')""",
+        (chamado, ids["tecnico"]),
+    )
+    situacao, pausa = db.execute("SELECT situacao, tempo_pausado FROM sla_chamados WHERE id=%s", (chamado,)).fetchone()
+    assert situacao == "No prazo"
+    assert pausa == timedelta(hours=2)

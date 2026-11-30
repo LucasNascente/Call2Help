@@ -190,7 +190,9 @@
                 {% if not demo %}
                 <div><dt>Prazo de resolução</dt>
                     <dd>
-                        {% if chamado.sla_prazo %}
+                        {% if pausa and chamado.sla_situacao == 'Pausado' %}
+                            <strong>Contagem pausada</strong><br><small>O prazo será atualizado quando o atendimento for retomado.</small>
+                        {% elif chamado.sla_prazo %}
                             <time datetime="{{ chamado.sla_prazo.isoformat() }}">{{ chamado.sla_prazo.strftime('%d/%m/%Y às %H:%M') }}</time>
                             <br><small>{{ chamado.sla_horas }} h corridas{% if chamado.sla_situacao %} · {{ chamado.sla_situacao }}{% endif %}</small>
                         {% else %}Sem dados de impacto{% endif %}
@@ -224,6 +226,8 @@
         {% if not demo and ((usuario_atual() and usuario_atual().perfil == 'gestor') or (usuario_atual() and usuario_atual().perfil == 'tecnico')) %}
         <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a> <a class="botao" href="{{ url_for('logistica.chamado_pecas', chamado_id=chamado.id) }}">Peças</a></section>
         {% endif %}
+
+        {% include "espera_chamado.html" %}
 
         {% if tecnicos|default([]) %}
             {% set dados_atribuicao = atribuicao|default({}) %}

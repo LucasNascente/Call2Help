@@ -25,7 +25,7 @@
         <h2>Reposições</h2>
         {% for r in reposicoes %}
         <div class="horizontal">
-            <span>{{ r.pn }} · {{ r.quantidade }} un. · {{ 'Recebida' if r.recebido_em else 'Aguardando recebimento' }}</span>
+            <span>#{{ r.id }} · {{ r.pn }} · {{ r.quantidade }} un. · {{ 'Recebida' if r.recebido_em else 'Aguardando recebimento' }}</span>
             {% if not r.recebido_em %}<form method="post">{{ campo_csrf() }}<input type="hidden" name="reposicao_id" value="{{ r.id }}"><button class="botao pequeno" name="acao" value="receber">Dar entrada no estoque</button></form>{% endif %}
         </div>
         {% else %}<p>Nenhuma reposição nesta página.</p>{% endfor %}

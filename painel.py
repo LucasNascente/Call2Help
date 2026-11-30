@@ -141,7 +141,7 @@ def cliente(db, usuario):
         secao(db, "ticket", "Meus chamados em andamento", "Você não tem chamados em andamento.",
               """
               SELECT id, concat('#', id, ' · ', titulo) AS titulo, status AS detalhe
-              FROM chamados WHERE autor_id=%s AND empresa_id=%s AND status IN ('Aberto', 'Em atendimento')
+              FROM chamados WHERE autor_id=%s AND empresa_id=%s AND status IN ('Aberto', 'Em atendimento', 'Aguardando peça', 'Aguardando cliente')
               ORDER BY criado_em DESC, id DESC LIMIT 5
               """, dados, destino=chamado),
         secao(db, "participantes", "Compartilhados comigo", "Nenhum chamado foi compartilhado com você.",

@@ -1,6 +1,9 @@
 """Movimentações de estoque executadas na transação do chamador."""
 
 
+from espera import retomar_por_reposicao
+
+
 class ConflitoEstoque(ValueError):
     pass
 
@@ -20,6 +23,7 @@ def receber_reposicao(db, reposicao_id, usuario_id):
     ).fetchone()
     if not recebida:
         raise ConflitoEstoque("Essa reposição já foi recebida ou não existe.")
+    retomar_por_reposicao(db, reposicao_id)
     db.execute("UPDATE pecas SET estoque=estoque+%s WHERE id=%s", (recebida["quantidade"], recebida["peca_id"]))
 
 

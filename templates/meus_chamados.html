@@ -41,8 +41,13 @@
             {% for p in categorias_chamado %}<option{% if categoria_filtro == p %} selected{% endif %}>{{ p }}</option>{% endfor %}
         </select>
     </label>
+    <label class="campo">Situação
+        <select name="situacao"><option value="">Todas</option>
+            {% for p in ('Aberto','Em atendimento','Aguardando peça','Aguardando cliente') %}<option{% if situacao_filtro == p %} selected{% endif %}>{{ p }}</option>{% endfor %}
+        </select>
+    </label>
     <button class="botao">Filtrar</button>
-    {% if busca or prioridade_filtro or categoria_filtro %}<a class="botao" href="{{ url_for('chamados.fila_chamados') }}">Limpar</a>{% endif %}
+    {% if busca or prioridade_filtro or categoria_filtro or situacao_filtro %}<a class="botao" href="{{ url_for('chamados.fila_chamados') }}">Limpar</a>{% endif %}
 </form>
 {% elif chamados or estado_visual|default('')=='carregando' %}
 <div class="filtros" data-filtros-locais hidden>
@@ -81,7 +86,7 @@
 <p class="paginacao" data-total aria-live="polite">{{ chamados|length }} {{ 'chamado' if chamados|length==1 else 'chamados' }}</p>
 <div data-busca-vazia hidden>{% call vazio('busca','Nenhum resultado encontrado','Tente outro assunto, número ou combinação de filtros.') %}<button type="button" class="botao" data-limpar>Limpar filtros</button>{% endcall %}</div>
 {% elif demo and compartilhados %}{{ vazio('participantes','Nenhum chamado compartilhado','Os chamados para os quais você for convidado aparecerão aqui.') }}
-{% elif operacional and (busca or prioridade_filtro or categoria_filtro or navegacao.anterior) %}{{ vazio('busca','Nenhum chamado nesta página','Use outro filtro ou volte para a página anterior.') }}
+{% elif operacional and (busca or prioridade_filtro or categoria_filtro or situacao_filtro or navegacao.anterior) %}{{ vazio('busca','Nenhum chamado nesta página','Use outro filtro ou volte para a página anterior.') }}
 {% elif operacional %}{{ vazio('fila','Fila em dia','Nenhum chamado aberto ou em atendimento.') }}
 {% elif do_tecnico %}{{ vazio('ticket','Nenhum atendimento atribuído','Os chamados atribuídos a você aparecerão aqui.') }}
 {% else %}{% call vazio('ticket','Nenhum chamado por aqui','Quando um chamado for aberto, ele aparecerá nesta lista.') %}<a class="botao primario" href="{{ novo }}">{{ icone('mais') }}Novo chamado</a>{% endcall %}{% endif %}

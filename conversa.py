@@ -36,6 +36,12 @@ def listar_historico(conexao, chamado_id):
             FROM relatorios_chamado r
             WHERE r.chamado_id=%(chamado)s AND r.resposta_cliente IS NOT NULL
             UNION ALL
+            SELECT p.inicio, 5, p.id, concat(p.situacao, '. Motivo: ', p.motivo), NULL, NULL
+            FROM pausas_chamado p WHERE p.chamado_id=%(chamado)s
+            UNION ALL
+            SELECT p.fim, 6, p.id, 'Atendimento retomado.', NULL, NULL
+            FROM pausas_chamado p WHERE p.chamado_id=%(chamado)s AND p.fim IS NOT NULL
+            UNION ALL
             SELECT m.criado_em, 4, m.id, m.texto, u.nome, m.anexo_nome
             FROM mensagens_chamado m JOIN usuarios u ON u.id=m.autor_id
             WHERE m.chamado_id=%(chamado)s

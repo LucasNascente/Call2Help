@@ -25,3 +25,5 @@ A imagem Docker executa o WSGI com Gunicorn. No Compose local, a chave é criada
 ## Processamento em segundo plano
 
 Alterações de estado e e-mails correspondentes são gravados na mesma transação. Um worker reserva itens da fila com`FOR UPDATE SKIP LOCKED`, entrega via SMTP fora da transação e grava o resultado em outra transação. Uma reserva abandonada expira. A entrega é pelo menos uma vez, então uma queda após o aceite pelo SMTP pode repetir uma mensagem. O identificador da mensagem é o mesmo em todas as tentativas. Conteúdos com links são apagados da fila após o envio ou descarte.
+
+A view de SLA soma os intervalos de espera que cruzam o ciclo atual. Uma reabertura inicia outro ciclo. Pausa, retomada e atribuição tomam bloqueio sobre o chamado. Quando há reposição vinculada, pausa e recebimento bloqueiam primeiro a reposição e depois o chamado.

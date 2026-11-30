@@ -1,0 +1,31 @@
+{% if not demo and (pausa or (gestor or tecnico) and chamado.status == 'Em atendimento') %}
+<section id="espera" class="pilha">
+    <h2>Espera do atendimento</h2>
+    {% if pausa %}
+        <p class="texto-livre">{{ pausa.motivo }}</p>
+        <p>Em espera desde {{ pausa.inicio.strftime('%d/%m às %H:%M') }}{% if pausa.reposicao_id %} · Reposição #{{ pausa.reposicao_id }}{% endif %}.</p>
+        {% if gestor or tecnico %}
+        <form method="post" action="{{ url_for('chamados.espera', chamado_id=chamado.id) }}">
+            {{ campo_csrf() }}
+            <button class="botao" name="acao" value="retomar">Retomar atendimento</button>
+        </form>
+        {% endif %}
+    {% else %}
+        <form method="post" class="pilha" action="{{ url_for('chamados.espera', chamado_id=chamado.id) }}">
+            {{ campo_csrf() }}
+            <label class="campo">Situação
+                <select name="acao" required><option value="">Selecione</option><option>Aguardando peça</option><option>Aguardando cliente</option></select>
+            </label>
+            <label class="campo">Motivo<textarea name="motivo" maxlength="500" rows="2" required></textarea></label>
+            <label class="campo">Número da reposição (opcional)
+                <input type="number" name="reposicao_id" min="1" list="reposicoes-espera">
+                <small>Para espera por peça, vincule uma reposição para retomar o chamado quando ela for recebida.</small>
+            </label>
+            <datalist id="reposicoes-espera">
+                {% for reposicao in reposicoes %}<option value="{{ reposicao.id }}">{{ reposicao.pn }} · {{ reposicao.nome }}</option>{% endfor %}
+            </datalist>
+            <button class="botao" type="submit">Pausar SLA</button>
+        </form>
+    {% endif %}
+</section>
+{% endif %}

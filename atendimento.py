@@ -37,7 +37,7 @@ def registrar_resposta(chamado_id, relatorio_id, usuario_id, empresa_id, acao, m
         relatorio = conexao.execute(
             """
             UPDATE relatorios_chamado
-            SET resposta_cliente = %s, respondido_em = CURRENT_TIMESTAMP,
+            SET resposta_cliente = %s, respondido_em = clock_timestamp(),
                 motivo_reabertura = %s
             WHERE chamado_id = %s AND id = %s AND resposta_cliente IS NULL
               AND id = (SELECT max(id) FROM relatorios_chamado WHERE chamado_id = %s)
@@ -71,9 +71,9 @@ def registrar_resolucao(chamado_id, tecnico_id, diagnostico, servico, conclusao)
         conexao.execute(
             """
             INSERT INTO relatorios_chamado (
-                chamado_id, tecnico_id, diagnostico, servico_realizado, conclusao_atendimento
+                chamado_id, tecnico_id, diagnostico, servico_realizado, conclusao_atendimento, criado_em
             )
-            VALUES (%s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, clock_timestamp())
             """,
             (chamado_id, tecnico_id, diagnostico, servico, conclusao),
         )

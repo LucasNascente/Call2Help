@@ -101,7 +101,9 @@ CALL2HELP_SMTP_SENHA=senha
 
 O sistema enfileira aprovação e convites, recuperação de senha, respostas do técnico e mudanças no andamento do chamado. O worker oferece até cinco tentativas, com intervalos crescentes, para falhas temporárias. Convites e links vencidos são descartados. Em ambiente sem SMTP, os fluxos manuais de convite e recuperação continuam disponíveis.
 
-## Categorias
+## Espera e categorias
+
+Técnicos responsáveis e gestores podem pausar um chamado em atendimento e devem registrar o motivo. Em **Aguardando peça**, o vínculo a uma reposição é opcional. Ao receber uma reposição vinculada, o estoque retoma o chamado. Em **Aguardando cliente**, uma resposta na conversa retoma o atendimento. Também é possível retomar manualmente. A pausa desconta o tempo de espera, e o prazo já vencido continua vencido.
 
 As categorias são Hardware, Rede, Software, Impressora e Outros. Chamados anteriores à classificação ficam em Outros. A administração pode informar quais categorias cada técnico atende. Elas orientam a sugestão de atribuição, respeitando o nível exigido do técnico.
 
