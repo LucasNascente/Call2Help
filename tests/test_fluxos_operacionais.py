@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from smtplib import SMTPDataError
 
 import pytest
@@ -67,15 +67,24 @@ def test_autoencerramento_ignora_chamado_recente(sistema):
     assert "encerrado automaticamente" in cliente.get(rota).get_data(as_text=True)
 
 
-def test_categoria_sugere_tecnico(sistema):
-    app, _, ids, _ = sistema
-    rota, _, _, gestor, _ = iniciar_chamado(sistema, categoria="Rede")
+def test_categoria_sugere_tecnico_e_metricas_so_para_gestor(sistema):
+    app, db, ids, empresa = sistema
+    rota, _, cliente, gestor, tecnico = iniciar_chamado(sistema, categoria="Rede")
     admin = entrar(app, "admin")
     assert enviar(admin, f"/admin/usuarios/{ids['especialista']}", nome="Especialista",
                   editar_categorias="1", categorias_tecnicas="Rede").status_code == 303
     assert "Sugerido para Rede" in gestor.get(rota).get_data(as_text=True)
     assert "Pane operacional" in gestor.get("/fila?categoria=Rede").get_data(as_text=True)
     assert "Pane operacional" not in gestor.get("/fila?categoria=Software").get_data(as_text=True)
+    assert resolver(tecnico, rota).status_code == 303
+    db.execute("UPDATE empresas SET nome='=Exemplo' WHERE id=%s", (empresa,))
+    janela = f"?inicio={date.today() - timedelta(days=2)}&fim={date.today() + timedelta(days=2)}"
+    assert cliente.get("/gestao/metricas.csv" + janela).status_code == 403
+    assert "100,0%" in gestor.get("/gestao/metricas" + janela).get_data(as_text=True)
+    exportado = gestor.get("/gestao/metricas.csv" + janela)
+    assert exportado.status_code == 200
+    assert "'=Exemplo" in exportado.get_data(as_text=True)
+    assert ";Rede;1;" in exportado.get_data(as_text=True)
 
 
 @pytest.fixture

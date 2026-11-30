@@ -167,7 +167,7 @@ def cliente(db, usuario):
 
 PERFIS = {
     "tecnico": (tecnico, (("Meus atendimentos", "chamados.meus_atendimentos"), ("Equipe", "chamados.equipe_gestor"))),
-    "gestor": (gestor, (("Fila de chamados", "chamados.fila_chamados"), ("Equipamentos", "campo.equipamentos"))),
+    "gestor": (gestor, (("Fila de chamados", "chamados.fila_chamados"), ("Equipamentos", "campo.equipamentos"), ("Métricas", "metricas.index"))),
     "logistica": (logistica, (("Abrir estoque", "logistica.estoque"),)),
     "administrador": (administrador, (
         ("Revisar solicitações", "solicitacoes.pedidos_pendentes"),

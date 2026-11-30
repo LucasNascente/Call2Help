@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block titulo %}Métricas{% endblock %}{% block caminho %}Métricas{% endblock %}
+{% block conteudo %}
+<header class="cabecalho"><h1>Métricas de atendimento</h1><p>Indicadores dos chamados abertos no período selecionado.</p></header>
+<form method="get" class="filtros filtros-contas">
+    <label class="campo">De<input type="date" name="inicio" value="{{ inicio }}" required></label>
+    <label class="campo">Até<input type="date" name="fim" value="{{ fim }}" required></label>
+    <button class="botao primario">Atualizar</button>
+    <a class="botao" href="{{ url_for('metricas.exportar', inicio=inicio, fim=fim) }}">Exportar CSV</a>
+</form>
+<div class="portal-grade pilha">
+    <section class="cartao perfil-cartao pilha"><h2>Chamados abertos</h2><strong>{{ resumo.chamados }}</strong><p>{{ resumo.resolvidos }} resolvidos ou encerrados.</p></section>
+    <section class="cartao perfil-cartao pilha"><h2>SLA cumprido</h2><strong>{{ (resumo.sla|string|replace('.', ',') ~ '%') if resumo.sla is not none else 'Sem dados' }}</strong><p>{{ resumo.com_sla }} resoluções com SLA conhecido.</p></section>
+    <section class="cartao perfil-cartao pilha"><h2>Tempo médio de resolução</h2><strong>{{ (resumo.horas|string|replace('.', ',') ~ ' h') if resumo.horas is not none else 'Sem dados' }}</strong><p>Último ciclo de atendimento, com as pausas descontadas.</p></section>
+    <section class="cartao perfil-cartao pilha"><h2>Taxa de reabertura</h2><strong>{{ (resumo.reabertura|string|replace('.', ',') ~ '%') if resumo.reabertura is not none else 'Sem dados' }}</strong><p>Entre {{ resumo.com_relatorio }} chamados com pelo menos uma resolução.</p></section>
+</div>
+<div class="portal-grade pilha">
+    {% for grupo in ('Empresa', 'Técnico', 'Mês', 'Categoria') %}
+    <section class="cartao perfil-cartao pilha">
+        <h2>Chamados por {{ grupo|lower }}</h2>
+        {% for item in linhas if item.grupo == grupo %}
+        <div class="horizontal"><span>{{ item.nome }}</span><strong>{{ item.chamados }}</strong></div>
+        {% else %}<p>Nenhum chamado no período.</p>{% endfor %}
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -14,6 +14,7 @@ from configuracao import chave_local
 from chamados import chamados
 from email_fila import configurar_email, email_ativo, validar_email
 from logistica import logistica
+from metricas import metricas
 from painel import painel
 from perfil import perfil as perfil_conta
 from recuperacao import recuperacao
@@ -48,7 +49,7 @@ def criar_app(config=None):
     configurar_banco(app)
     app.cli.add_command(migrar_arquivos)
     configurar_seguranca(app)
-    for blueprint in (recuperacao, acesso, solicitacoes, administracao, perfil_conta, campo, logistica, painel, chamados):
+    for blueprint in (recuperacao, acesso, solicitacoes, administracao, perfil_conta, campo, logistica, painel, chamados, metricas):
         app.register_blueprint(blueprint)
     app.add_url_rule("/", endpoint="inicio", view_func=inicio)
     app.add_template_global(lambda: g.get("usuario"), "usuario_atual")
