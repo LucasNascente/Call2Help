@@ -8,6 +8,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate
 
+import chamados_repositorio as repositorio
 from arquivos import fonte, salvar
 from atendimento import (
     ChamadoNaoEncontrado, ConflitoAtendimento, ErroAtribuicao, atribuir, registrar_resolucao, registrar_resposta,
@@ -40,6 +41,8 @@ PERFIS_POR_ROTA = {
     "chamados.baixar_relatorio": {"cliente", "gestor", "tecnico"},
     "chamados.responder_relatorio": {"cliente"},
 }
+
+
 @chamados.before_request
 def carregar_usuario_dos_chamados():
     return verificar_perfil(*PERFIS_POR_ROTA[request.endpoint])
@@ -81,27 +84,10 @@ def abrir_chamado():
 
             try:
                 with banco() as conexao:
-                    resultado = conexao.execute(
-                        """
-                        INSERT INTO chamados (
-                            titulo, descricao, impacto, atividade_continua,
-                            autor_id, empresa_id, local_atendimento, foto_arquivo
-                        )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                        RETURNING id
-                        """,
-                        (
-                            titulo,
-                            descricao,
-                            impacto,
-                            atividade_continua,
-                            g.usuario["id"],
-                            g.usuario["empresa_id"],
-                            local_atendimento,
-                            salvar(foto),
-                        ),
+                    chamado_id = repositorio.inserir_chamado(
+                        conexao, g.usuario, titulo, descricao, impacto, atividade_continua,
+                        local_atendimento, salvar(foto),
                     )
-                    chamado_id = resultado.fetchone()[0]
             except psycopg.Error:
                 current_app.logger.exception("Falha ao gravar chamado")
                 erro = "Não foi possível gravar o chamado. Tente novamente."
@@ -125,17 +111,7 @@ def abrir_chamado():
 @chamados.get("/chamados")
 def meus_chamados():
     with banco(row_factory=dict_row) as conexao:
-        chamados = conexao.execute(
-            """
-            SELECT c.id, c.titulo,
-                   EXISTS (SELECT 1 FROM participantes_chamado p
-                           WHERE p.chamado_id=c.id AND p.cliente_id=%s) AS convidado
-            FROM chamados c
-            WHERE c.empresa_id = %s
-            ORDER BY c.id DESC
-            """,
-            (g.usuario["id"], g.usuario["empresa_id"]),
-        ).fetchall()
+        chamados = repositorio.listar_da_empresa(conexao, g.usuario["id"], g.usuario["empresa_id"])
 
     return render_template(
         "meus_chamados.html",
@@ -144,26 +120,10 @@ def meus_chamados():
     )
 
 
-# O detalhe e a foto usam a mesma regra de acesso ao chamado.
-ACESSO_CHAMADO = """
-    (%(perfil)s = 'gestor'
-     OR (%(perfil)s = 'cliente' AND c.empresa_id = %(empresa)s)
-     OR (%(perfil)s = 'tecnico' AND c.tecnico_id = %(usuario)s))
-"""
-
-
-def parametros_chamado(chamado_id):
-    return {"chamado": chamado_id, "perfil": g.usuario["perfil"],
-            "empresa": g.usuario["empresa_id"], "usuario": g.usuario["id"]}
-
-
 @chamados.get("/chamados/<int:chamado_id>/foto")
 def foto_chamado(chamado_id):
     with banco() as conexao:
-        foto = conexao.execute(
-            f"SELECT c.foto_problema, c.foto_arquivo FROM chamados c WHERE c.id=%(chamado)s AND {ACESSO_CHAMADO}",
-            parametros_chamado(chamado_id),
-        ).fetchone()
+        foto = repositorio.buscar_foto(conexao, chamado_id, g.usuario)
     return resposta_foto(foto)
 
 
@@ -172,90 +132,32 @@ def foto_chamado(chamado_id):
 def detalhes_chamado(chamado_id):
     perfil = g.usuario["perfil"]
     with banco(row_factory=dict_row) as conexao:
-        chamado = conexao.execute(
-            f"""
-            SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
-                   c.local_atendimento, e.nome AS empresa, (c.foto_arquivo IS NOT NULL OR c.foto_problema IS NOT NULL) AS tem_foto,
-                   c.nivel_exigido, u.nivel_tecnico AS nivel_responsavel,
-                   s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
-                   c.atividade_continua, c.tecnico_id, c.autor_id, u.nome AS responsavel,
-                   autor.email AS email_contato, autor.telefone AS telefone_contato,
-                   EXISTS (SELECT 1 FROM participantes_chamado p
-                           WHERE p.chamado_id=c.id AND p.cliente_id=%(usuario)s) AS convidado
-            FROM chamados AS c
-            LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
-            LEFT JOIN empresas AS e ON e.id = c.empresa_id
-            LEFT JOIN usuarios AS autor ON autor.id = c.autor_id
-            JOIN sla_chamados AS s ON s.id = c.id
-            WHERE c.id = %(chamado)s AND {ACESSO_CHAMADO}
-            """,
-            parametros_chamado(chamado_id),
-        ).fetchone()
+        chamado = repositorio.buscar_detalhes(conexao, chamado_id, g.usuario)
         if chamado is None:
             abort(404)
 
         participante = participantes_da_conversa(chamado, g.usuario)
         visualizacoes = None
         if perfil == "cliente" and participante:
-            visualizacoes = conexao.execute(
-                """
-                SELECT u.nome, v.perfil, v.visualizada_em,
-                       v.visualizada_em AT TIME ZONE 'America/Sao_Paulo' AS horario
-                FROM visualizacoes_chamado v JOIN usuarios u ON u.id=v.usuario_id
-                WHERE v.chamado_id=%s ORDER BY v.visualizada_em, v.usuario_id, v.perfil
-                """, (chamado_id,),
-            ).fetchall()
+            visualizacoes = repositorio.listar_visualizacoes(conexao, chamado_id)
         elif perfil in {"gestor", "tecnico"} and request.method == "GET":
             proposito = request.headers.get("Sec-Purpose", "") + " " + request.headers.get("Purpose", "")
             if "prefetch" not in proposito.lower():
-                conexao.execute(
-                    """
-                    INSERT INTO visualizacoes_chamado (chamado_id, usuario_id, perfil)
-                    SELECT c.id, %(usuario)s, %(perfil)s FROM chamados c
-                    WHERE c.id=%(chamado)s AND (%(perfil)s = 'gestor' OR c.tecnico_id=%(usuario)s)
-                    ON CONFLICT DO NOTHING
-                    """, parametros_chamado(chamado_id),
-                )
+                repositorio.registrar_visualizacao(conexao, chamado_id, g.usuario)
 
         historico = listar_historico(conexao, chamado_id) if participante or perfil == "gestor" else None
         convidados = []
         pode_convidar = perfil == "cliente" and chamado["autor_id"] == g.usuario["id"] and chamado["status"] != "Encerrado"
         if pode_convidar:
-            convidados = conexao.execute(
-                """
-                SELECT u.id, u.nome, u.email FROM participantes_chamado p
-                JOIN usuarios u ON u.id=p.cliente_id
-                WHERE p.chamado_id=%s AND u.empresa_id=%s ORDER BY u.nome, u.id
-                """, (chamado_id, g.usuario["empresa_id"]),
-            ).fetchall()
+            convidados = repositorio.listar_convidados(conexao, chamado_id, g.usuario["empresa_id"])
 
         relatorio = None
         if perfil != "cliente" or chamado["autor_id"] == g.usuario["id"]:
-            relatorio = conexao.execute(
-                """
-                SELECT id, diagnostico, servico_realizado, conclusao_atendimento,
-                        resposta_cliente, motivo_reabertura
-                FROM relatorios_chamado
-                WHERE chamado_id = %s
-                ORDER BY id DESC
-                LIMIT 1
-                """,
-                (chamado_id,),
-            ).fetchone()
+            relatorio = repositorio.ultimo_relatorio(conexao, chamado_id)
 
         tecnicos = []
         if perfil == "gestor" and chamado["status"] in ("Aberto", "Em atendimento"):
-            tecnicos = conexao.execute(
-                """
-                SELECT u.id, u.nome, u.nivel_tecnico, u.especialidades, count(c.id) AS ativos
-                FROM usuarios AS u
-                LEFT JOIN chamados AS c
-                    ON c.tecnico_id = u.id AND c.status = 'Em atendimento'
-                WHERE u.perfil = 'tecnico' AND u.ativa
-                GROUP BY u.id
-                ORDER BY u.nivel_tecnico, ativos, u.nome, u.id
-                """
-            ).fetchall()
+            tecnicos = repositorio.listar_tecnicos_disponiveis(conexao)
     atribuicao = {}
     if perfil == "gestor" and request.method == "GET":
         tentativa = session.get("erro_atribuicao", {})
@@ -284,23 +186,10 @@ def detalhes_chamado(chamado_id):
         rotulo_voltar=rotulo_voltar,
     )
 
-def chamado_da_conversa(conexao, chamado_id):
-    return conexao.execute(
-        """
-        SELECT c.autor_id, c.tecnico_id, c.empresa_id, c.status,
-               EXISTS (SELECT 1 FROM participantes_chamado p
-                       WHERE p.chamado_id=c.id AND p.cliente_id=%(usuario)s) AS convidado
-        FROM chamados c WHERE c.id=%(chamado)s AND
-          (%(perfil)s <> 'cliente' OR c.empresa_id=%(empresa)s)
-        FOR SHARE OF c
-        """, parametros_chamado(chamado_id),
-    ).fetchone()
-
-
 @chamados.post("/chamados/<int:chamado_id>/participantes")
 def participantes_chamado(chamado_id):
     with banco(row_factory=dict_row) as conexao:
-        chamado = chamado_da_conversa(conexao, chamado_id)
+        chamado = repositorio.bloquear_para_conversa(conexao, chamado_id, g.usuario)
         if not chamado or chamado["autor_id"] != g.usuario["id"]:
             abort(404)
         if chamado["status"] == "Encerrado":
@@ -308,23 +197,13 @@ def participantes_chamado(chamado_id):
         acao = request.form.get("acao")
         if acao == "convidar":
             email = request.form.get("email", "").strip().lower()
-            cliente = conexao.execute(
-                """SELECT id FROM usuarios WHERE email=%s AND perfil='cliente'
-                   AND empresa_id=%s AND id<>%s""",
-                (email, g.usuario["empresa_id"], g.usuario["id"]),
-            ).fetchone()
+            cliente = repositorio.buscar_cliente_para_convite(conexao, email, g.usuario)
             if not cliente:
                 abort(400, description="Informe o e-mail de outro cliente da sua empresa.")
-            conexao.execute(
-                """INSERT INTO participantes_chamado (chamado_id, cliente_id)
-                   VALUES (%s,%s) ON CONFLICT DO NOTHING""", (chamado_id, cliente["id"]),
-            )
+            repositorio.incluir_participante(conexao, chamado_id, cliente["id"])
             flash("Colega incluído na conversa.")
         elif acao == "remover":
-            conexao.execute(
-                "DELETE FROM participantes_chamado WHERE chamado_id=%s AND cliente_id=%s",
-                (chamado_id, request.form.get("cliente_id", type=int)),
-            )
+            repositorio.remover_participante(conexao, chamado_id, request.form.get("cliente_id", type=int))
             flash("Acesso do convidado à conversa removido.")
         else:
             abort(400)
@@ -334,13 +213,10 @@ def participantes_chamado(chamado_id):
 @chamados.get("/chamados/<int:chamado_id>/mensagens/<int:mensagem_id>/anexo")
 def baixar_anexo_mensagem(chamado_id, mensagem_id):
     with banco(row_factory=dict_row) as conexao:
-        chamado = chamado_da_conversa(conexao, chamado_id)
+        chamado = repositorio.bloquear_para_conversa(conexao, chamado_id, g.usuario)
         if not chamado or not (g.usuario["perfil"] == "gestor" or participantes_da_conversa(chamado, g.usuario)):
             abort(404)
-        anexo = conexao.execute(
-            """SELECT anexo_nome, anexo_tipo, anexo_dados, anexo_arquivo FROM mensagens_chamado
-               WHERE chamado_id=%s AND id=%s AND (anexo_arquivo IS NOT NULL OR anexo_dados IS NOT NULL)""", (chamado_id, mensagem_id),
-        ).fetchone()
+        anexo = repositorio.buscar_anexo(conexao, chamado_id, mensagem_id)
     if not anexo:
         abort(404)
     resposta = send_file(fonte(anexo["anexo_arquivo"], anexo["anexo_dados"]), mimetype=anexo["anexo_tipo"],
@@ -359,18 +235,13 @@ def enviar_mensagem(chamado_id):
         abort(400, description="Escreva uma mensagem de até 4.000 caracteres ou envie um anexo.")
 
     with banco(row_factory=dict_row) as conexao:
-        chamado = chamado_da_conversa(conexao, chamado_id)
+        chamado = repositorio.bloquear_para_conversa(conexao, chamado_id, g.usuario)
         if not chamado or not participantes_da_conversa(chamado, g.usuario):
             abort(404)
         if chamado["status"] == "Encerrado":
             abort(409, description="A conversa foi encerrada com o chamado.")
 
-        mensagem = conexao.execute(
-            """
-            INSERT INTO mensagens_chamado (chamado_id, autor_id, texto, anexo_nome, anexo_tipo, anexo_arquivo)
-            VALUES (%s, %s, %s, %s, %s, %s) RETURNING id
-            """, (chamado_id, g.usuario["id"], texto, nome, tipo, salvar(anexo)),
-        ).fetchone()
+        mensagem = repositorio.inserir_mensagem(conexao, chamado_id, g.usuario["id"], texto, nome, tipo, salvar(anexo))
 
     return redirect(url_for("chamados.detalhes_chamado", chamado_id=chamado_id, _anchor=f"mensagem-{mensagem['id']}"), code=303)
 
@@ -379,28 +250,7 @@ def enviar_mensagem(chamado_id):
 @chamados.get("/chamados/<int:chamado_id>/relatorios/<int:relatorio_id>/pdf")
 def baixar_relatorio(chamado_id, relatorio_id):
     with banco(row_factory=dict_row) as conexao:
-        relatorio = conexao.execute(
-            """
-            SELECT c.titulo, r.diagnostico, r.servico_realizado, r.conclusao_atendimento,
-                   u.nome AS tecnico, e.nome AS empresa, c.local_atendimento
-            FROM relatorios_chamado AS r
-            JOIN chamados AS c ON c.id = r.chamado_id
-            LEFT JOIN empresas AS e ON e.id = c.empresa_id
-            JOIN usuarios AS u ON u.id = r.tecnico_id
-            WHERE c.id = %(chamado)s AND r.id = %(relatorio)s
-              AND (%(perfil)s = 'gestor'
-                   OR (%(perfil)s = 'cliente' AND c.autor_id = %(usuario)s
-                       AND c.empresa_id = %(empresa)s)
-                   OR (%(perfil)s = 'tecnico' AND c.tecnico_id = %(usuario)s))
-            """,
-            {
-                "chamado": chamado_id,
-                "relatorio": relatorio_id,
-                "perfil": g.usuario["perfil"],
-                "usuario": g.usuario["id"],
-                "empresa": g.usuario["empresa_id"],
-            },
-        ).fetchone()
+        relatorio = repositorio.buscar_relatorio_pdf(conexao, chamado_id, relatorio_id, g.usuario)
     if relatorio is None:
         abort(404)
 
@@ -508,16 +358,7 @@ def atribuir_chamado(chamado_id):
 @chamados.get("/meus-atendimentos")
 def meus_atendimentos():
     with banco(row_factory=dict_row) as conexao:
-        chamados = conexao.execute(
-            """
-            SELECT c.id, c.titulo, c.status, s.prioridade,
-                   s.prazo_local AS sla_prazo, s.situacao AS sla_situacao
-            FROM chamados c JOIN sla_chamados s ON s.id=c.id
-            WHERE c.tecnico_id = %s
-            ORDER BY c.id DESC
-            """,
-            (g.usuario["id"],),
-        ).fetchall()
+        chamados = repositorio.listar_atendimentos(conexao, g.usuario["id"])
 
     return render_template(
         "meus_chamados.html",
@@ -531,14 +372,7 @@ def meus_atendimentos():
 @chamados.get("/equipe")
 def equipe_gestor():
     with banco(row_factory=dict_row) as conexao:
-        membros = conexao.execute(
-            """
-            SELECT nome, perfil, nivel_tecnico, especialidades
-            FROM usuarios WHERE perfil IN ('gestor', 'tecnico', 'logistica')
-            ORDER BY CASE perfil WHEN 'gestor' THEN 1 WHEN 'tecnico' THEN 2 ELSE 3 END,
-                     nome, id
-            """
-        ).fetchall()
+        membros = repositorio.listar_equipe(conexao)
     return render_template("equipe_gestor.html", membros=membros)
 
 
@@ -551,23 +385,7 @@ def fila_chamados():
     if prioridade not in {"Baixa", "Média", "Alta", "Extrema", "Sem dados"}:
         prioridade = ""
     with banco(row_factory=dict_row) as conexao:
-        chamados = conexao.execute(
-            """
-            SELECT c.id, c.titulo, c.status, s.prioridade,
-                   s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
-                   u.nome AS responsavel,
-                   FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - c.criado_em)) / 60)
-                       ::integer AS espera_minutos
-            FROM chamados AS c
-            LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
-            JOIN sla_chamados s ON s.id=c.id
-            WHERE c.status IN ('Aberto', 'Em atendimento')
-              AND (%s='' OR strpos(lower(c.titulo), lower(%s))>0 OR c.id::text=%s)
-              AND (%s='' OR coalesce(s.prioridade, 'Sem dados')=%s)
-            ORDER BY s.horas NULLS LAST, s.prazo, c.criado_em, c.id
-            LIMIT %s OFFSET %s
-            """, (busca, busca, busca.removeprefix('#'), prioridade, prioridade, *intervalo(pagina)),
-        ).fetchall()
+        chamados = repositorio.listar_fila(conexao, busca, prioridade, *intervalo(pagina))
     chamados, navegacao = paginar(chamados, pagina)
 
     return render_template(

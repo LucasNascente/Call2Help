@@ -1,6 +1,6 @@
 # Arquitetura do Call2Help
 
-O portal é um monólito Flask com páginas Jinja. Blueprints dividem o código por área. As rotas recebem formulários, aplicam permissões e renderizam páginas ou redirecionam. O módulo `atendimento.py` concentra as transições transacionais de atribuição, resolução e resposta à resolução. `estoque.py` concentra as movimentações que alteram saldos. Leituras e operações simples ainda usam SQL nos blueprints.
+O portal é um monólito Flask com páginas Jinja. Blueprints dividem o código por área. As rotas recebem formulários, aplicam permissões e renderizam páginas ou redirecionam. O módulo `atendimento.py` concentra as transições transacionais de atribuição, resolução e resposta à resolução. `estoque.py` concentra as movimentações que alteram saldos. As consultas, os filtros e as operações de persistência dos chamados ficam em `chamados_repositorio.py`, que recebe a conexão e os parâmetros de autorização. Outras áreas ainda mantêm consultas simples nos blueprints.
 
 ## Requisições e sessões
 
