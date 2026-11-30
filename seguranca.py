@@ -1,12 +1,11 @@
 from datetime import timedelta
-import os
 from secrets import compare_digest, token_urlsafe
 from time import time
 
 from flask import abort, current_app, flash, redirect, request, session, url_for
 from markupsafe import Markup
 
-from perfil import identidade
+from autenticacao import carregar_usuario
 
 
 PRAZO_SESSAO = timedelta(hours=8)
@@ -20,12 +19,13 @@ def configurar_seguranca(app):
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.getenv("CALL2HELP_PRODUCAO") == "1",
+        SESSION_COOKIE_SECURE=app.config["PRODUCAO"],
         SESSION_REFRESH_EACH_REQUEST=False,
         PERMANENT_SESSION_LIFETIME=PRAZO_SESSAO,
         MAX_CONTENT_LENGTH=LIMITE_ANEXO,
     )
     app.before_request(proteger_requisicao)
+    app.before_request(carregar_usuario)
     app.add_template_global(campo_csrf)
 
 
@@ -44,7 +44,7 @@ def proteger_requisicao():
     if request.endpoint == "static":
         return
 
-    usuario_id, _ = identidade()
+    usuario_id = session.get("user_id")
     if usuario_id is not None:
         inicio = session.get("sessao_iniciada")
         if inicio is None:

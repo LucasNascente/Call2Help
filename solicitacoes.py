@@ -1,9 +1,7 @@
 import re
-from secrets import token_urlsafe
 from time import time
 
 import click
-import psycopg
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask.cli import with_appcontext
 from itsdangerous import BadData, URLSafeTimedSerializer
@@ -12,7 +10,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from fotos import preparar_foto
 from limites_autenticacao import conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa, resposta_limite
+from arquivos import salvar
+from autenticacao import exige_perfil
 from senhas import REGRA_SENHA, senha_valida
+
+from banco import banco
 
 
 solicitacoes = Blueprint("solicitacoes", __name__)
@@ -21,23 +23,13 @@ solicitacoes = Blueprint("solicitacoes", __name__)
 
 # Exibe os pedidos pendentes para o administrador autenticado.
 @solicitacoes.get("/admin/solicitacoes")
+@exige_perfil("administrador")
 def pedidos_pendentes():
-    if "admin_id" not in session:
-        return redirect(url_for("acesso.login"))
-
-    # Cria um token para confirmar que a saída veio do formulário desta sessão.
-    if "token_sair" not in session:
-        session["token_sair"] = token_urlsafe(32)
-
-    # Cria o token que protege o formulário de decisão.
-    if "token_decisao" not in session:
-        session["token_decisao"] = token_urlsafe(32)
-
     # Mostra os pedidos mais antigos primeiro e carrega as opções de empresa.
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         pedidos = conexao.execute(
             """
-            SELECT s.id, s.nome, s.email, s.empresa_id, s.foto_perfil IS NOT NULL AS tem_foto
+            SELECT s.id, s.nome, s.email, s.empresa_id, (s.foto_arquivo IS NOT NULL OR s.foto_perfil IS NOT NULL) AS tem_foto
             FROM solicitacoes_acesso s JOIN empresas e ON e.id=s.empresa_id
             WHERE s.status = 'Pendente' AND e.arquivada_em IS NULL
             ORDER BY s.criado_em, s.id
@@ -49,7 +41,7 @@ def pedidos_pendentes():
         aprovados = conexao.execute(
             """
             SELECT s.id, s.nome, s.email, u.nome AS empresa,
-                   s.senha_temporaria_hash IS NULL AS usa_convite, s.foto_perfil IS NOT NULL AS tem_foto
+                   s.senha_temporaria_hash IS NULL AS usa_convite, (s.foto_arquivo IS NOT NULL OR s.foto_perfil IS NOT NULL) AS tem_foto
             FROM solicitacoes_acesso AS s
             JOIN empresas AS u ON u.id = s.empresa_id
             WHERE s.status = 'Aprovada' AND NOT s.ativada AND u.arquivada_em IS NULL
@@ -70,15 +62,8 @@ def pedidos_pendentes():
 
 # Registra a decisão do administrador sobre um pedido pendente.
 @solicitacoes.post("/admin/solicitacoes/<int:pedido_id>/decidir")
+@exige_perfil("administrador")
 def decidir_solicitacao(pedido_id):
-    if "admin_id" not in session:
-        return redirect(url_for("acesso.login"), code=303)
-
-    # Confere se o formulário pertence à sessão atual.
-    token = session.get("token_decisao")
-    if not token or request.form.get("token_decisao") != token:
-        abort(403)
-
     status_por_acao = {
         "aprovar": "Aprovada",
         "recusar": "Recusada",
@@ -88,7 +73,7 @@ def decidir_solicitacao(pedido_id):
         abort(400)
 
     # Só altera pedidos pendentes, inclusive se duas abas enviarem a decisão.
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         empresa_id = None
         if status == "Aprovada":
             empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
@@ -127,7 +112,7 @@ def solicitar_acesso():
     temporaria = request.form.get("temporaria", "")
     erro = ""
 
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         empresas = conexao.execute(
             "SELECT id, nome FROM empresas WHERE arquivada_em IS NULL ORDER BY nome"
         ).fetchall()
@@ -153,7 +138,7 @@ def solicitar_acesso():
             if not erro:
                 conexao.execute(
                     """
-                    INSERT INTO solicitacoes_acesso (nome, email, empresa_id, senha_temporaria_hash, foto_perfil)
+                    INSERT INTO solicitacoes_acesso (nome, email, empresa_id, senha_temporaria_hash, foto_arquivo)
                     SELECT %s, %s, e.id, %s, %s
                     FROM empresas e
                     WHERE e.id = %s AND e.arquivada_em IS NULL AND NOT EXISTS (
@@ -165,7 +150,7 @@ def solicitar_acesso():
                     ON CONFLICT (email) WHERE status = 'Pendente'
                     DO NOTHING
                     """,
-                    (nome, email, generate_password_hash(temporaria), foto, empresa_id, email, email),
+                    (nome, email, generate_password_hash(temporaria), salvar(foto), empresa_id, email, email),
                 )
 
                 return redirect(url_for("solicitacoes.solicitar_acesso", enviado=1), code=303)
@@ -211,7 +196,7 @@ def proteger_links_de_ativacao(resposta):
 
 
 def buscar_pedido_para_convite(pedido_id):
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         return conexao.execute(
             """
             SELECT s.email
@@ -241,12 +226,8 @@ def gerar_convite(pedido_id):
 
 # Permite à administração emitir um convite pela tela para um pedido já aprovado.
 @solicitacoes.post("/admin/solicitacoes/<int:pedido_id>/convite")
+@exige_perfil("administrador")
 def convite_cliente(pedido_id):
-    if "admin_id" not in session:
-        return redirect(url_for("acesso.login"), code=303)
-    token = session.get("token_decisao")
-    if not token or request.form.get("token_decisao") != token:
-        abort(403)
 
     pedido = buscar_pedido_para_convite(pedido_id)
     if pedido is None:
@@ -273,7 +254,7 @@ def identificar_pedido():
         if segundos:
             return resposta_limite("identificar_pedido.html", segundos)
 
-        with psycopg.connect(row_factory=dict_row) as conexao:
+        with banco(row_factory=dict_row) as conexao:
             pedido = conexao.execute(
                 """
                 SELECT s.id, s.status, s.senha_temporaria_hash
@@ -288,7 +269,7 @@ def identificar_pedido():
         else:
             limpar_tentativas_da_conta(email)
             if pedido["status"] == "Aprovada":
-                session["ativacao"] = [pedido["id"], int(time()), token_urlsafe(32)]
+                session["ativacao"] = [pedido["id"], int(time())]
                 return redirect(url_for("solicitacoes.definir_senha"), code=303)
             erro = "Aguardando aprovação." if pedido["status"] == "Pendente" else "Solicitação recusada."
     return render_template("identificar_pedido.html", erro=erro)
@@ -300,8 +281,6 @@ def definir_senha():
     if not etapa or time() - etapa[1] > 600:
         session.pop("ativacao", None)
         return redirect(url_for("solicitacoes.identificar_pedido"), code=303)
-    if request.method == "POST" and request.form.get("token") != etapa[2]:
-        abort(403)
     return concluir_ativacao(etapa[0], via_temporaria=True)
 
 
@@ -330,7 +309,7 @@ def ativar_conta(token):
 # A criação da senha depende de uma aprovação válida em ambos os fluxos.
 def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
     erro = ""
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         pedido = conexao.execute(
             """
             SELECT s.email, s.status, s.ativada, s.senha_temporaria_hash,
@@ -371,8 +350,8 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
                 # Copia os dados do pedido aprovado e impede uma segunda conta.
                 usuario = conexao.execute(
                     """
-                    INSERT INTO usuarios (nome, email, senha_hash, perfil, empresa_id, foto_perfil)
-                    SELECT nome, email, %s, 'cliente', empresa_id, foto_perfil
+                    INSERT INTO usuarios (nome, email, senha_hash, perfil, empresa_id, foto_perfil, foto_arquivo)
+                    SELECT nome, email, %s, 'cliente', empresa_id, foto_perfil, foto_arquivo
                     FROM solicitacoes_acesso
                     WHERE id = %s AND status = 'Aprovada' AND NOT ativada
                     ON CONFLICT (email) DO NOTHING
@@ -385,7 +364,7 @@ def concluir_ativacao(pedido_id, *, acompanhamento=False, via_temporaria=False):
                     abort(409, description="Este convite não está mais disponível.")
 
                 conexao.execute(
-                    """UPDATE solicitacoes_acesso SET ativada = true, senha_temporaria_hash = NULL, foto_perfil = NULL
+                    """UPDATE solicitacoes_acesso SET ativada = true, senha_temporaria_hash = NULL, foto_perfil = NULL, foto_arquivo = NULL
                        WHERE email = %s AND status = 'Aprovada'""", (pedido["email"],),
                 )
                 session.clear()

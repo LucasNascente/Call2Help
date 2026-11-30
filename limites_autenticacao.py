@@ -2,9 +2,10 @@ from hashlib import sha256
 from hmac import new as hmac_new
 from secrets import token_urlsafe
 
-import psycopg
 from flask import current_app, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from banco import banco
 
 
 LIMITE_CONTA = 5
@@ -42,7 +43,7 @@ def chave_limite(tipo, valor):
 # A reserva atômica evita que requisições concorrentes passem juntas do limite.
 def reservar_tentativa(email):
     endereco = request.remote_addr or "indefinido"
-    with psycopg.connect() as db:
+    with banco() as db:
         for tipo, valor, limite in (
             ("endereco", endereco, LIMITE_ENDERECO),
             ("conta", email, LIMITE_CONTA),
@@ -75,5 +76,5 @@ def reservar_tentativa(email):
 
 
 def limpar_tentativas_da_conta(email):
-    with psycopg.connect() as db:
+    with banco() as db:
         db.execute("DELETE FROM tentativas_autenticacao WHERE chave=%s", (chave_limite("conta", email),))

@@ -3,7 +3,6 @@
 {% block titulo %}{{ usuario.nome }}{% endblock %}
 {% block caminho %}Perfil{% endblock %}
 {% macro campos(operacao) %}
-    <input type="hidden" name="token" value="{{ session.token_perfil }}">
     <input type="hidden" name="acao" value="{{ operacao }}">
 {% endmacro %}
 {% block conteudo %}
@@ -54,7 +53,7 @@
     <div class="horizontal">
         {% if usuario.perfil == 'administrador' %}<a class="botao" href="{{ url_for('solicitacoes.pedidos_pendentes') }}">Solicitações de acesso</a>
         {% elif usuario.perfil == 'cliente' %}<a class="botao" href="{{ url_for('chamados.meus_chamados') }}">Ver chamados</a>{% endif %}
-        <form method="post" action="{{ url_for('acesso.sair') }}">{{ campo_csrf() }}<input type="hidden" name="token_sair" value="{{ session.token_sair }}"><button class="botao">Sair da conta</button></form>
+        <form method="post" action="{{ url_for('acesso.sair') }}">{{ campo_csrf() }}<button class="botao">Sair da conta</button></form>
     </div>
 </div>
 {% endblock %}

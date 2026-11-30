@@ -1,8 +1,9 @@
-import psycopg
 from flask import g, url_for
 from psycopg.rows import dict_row
 
-from perfil import identidade
+from autenticacao import identidade
+
+from banco import banco
 
 
 # As notificações reutilizam os registros dos fluxos existentes e as suas regras de acesso.
@@ -14,7 +15,7 @@ EVENTOS = {
         UNION ALL
         SELECT r.solicitado_em, 'recuperacao', r.id, concat('Recuperação de senha: ', u.nome)
         FROM recuperacoes_senha r JOIN usuarios u ON u.id=r.usuario_id LEFT JOIN empresas e ON e.id=u.empresa_id
-        WHERE r.resolvida_em IS NULL AND (u.perfil<>'cliente' OR e.arquivada_em IS NULL)
+        WHERE r.resolvida_em IS NULL AND u.ativa AND (u.perfil<>'cliente' OR e.arquivada_em IS NULL)
     """,
     "cliente": """
         WITH acessiveis AS (
@@ -94,7 +95,7 @@ def listar_notificacoes():
     usuario, papel = identidade()
     if papel not in EVENTOS:
         return []
-    with psycopg.connect(row_factory=dict_row) as db:
+    with banco(row_factory=dict_row) as db:
         g.notificacoes = db.execute(
             """
             SELECT ev.tipo, ev.id, ev.titulo, ev.quando,

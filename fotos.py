@@ -1,7 +1,9 @@
 from io import BytesIO
 
-from flask import Response, abort
+from flask import abort, send_file
 from PIL import Image, ImageOps
+
+from arquivos import fonte
 
 
 def preparar_foto(arquivo, *, tamanho=512):
@@ -25,8 +27,8 @@ def preparar_foto(arquivo, *, tamanho=512):
 
 
 def resposta_foto(linha):
-    if not linha or not linha[0]:
+    if not linha:
         abort(404)
-    resposta = Response(bytes(linha[0]), mimetype="image/jpeg")
+    resposta = send_file(fonte(linha[1], linha[0]), mimetype="image/jpeg", conditional=False)
     resposta.cache_control.no_store = True
     return resposta

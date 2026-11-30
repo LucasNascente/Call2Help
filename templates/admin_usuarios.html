@@ -35,12 +35,12 @@
     <div class="pedido">
         <div class="pessoa">
             <span class="avatar">{{ rosto(u.nome, url_for('administracao.foto_usuario', usuario_id=u.id) if u.tem_foto else none) }}</span>
-            <div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small></div>
+            <div><strong>{{ u.nome }}</strong><small>{{ u.email }}</small>{% if not u.ativa %}<small>Conta desativada</small>{% endif %}</div>
         </div>
         <span>{{ (u.empresa or 'Sem empresa') if clientes else perfis[u.perfil] }}</span>
         <div class="horizontal">
             <a class="botao pequeno" href="{{ url_for('administracao.editar_usuario', usuario_id=u.id) }}"
-               aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if clientes else 'Editar técnico' if u.perfil == 'tecnico' else 'Corrigir nome' }}</a>
+               aria-label="Editar cadastro de {{ u.nome }}">{{ 'Nome e empresa' if clientes else 'Editar técnico' if u.perfil == 'tecnico' else 'Editar conta' }}</a>
         </div>
     </div>
     {% endfor %}

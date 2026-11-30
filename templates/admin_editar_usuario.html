@@ -1,12 +1,25 @@
 {% extends "base.html" %}
-{% block titulo %}Editar conta{% endblock %}{% block caminho %}{{ 'Clientes' if destino == 'administracao.clientes' else 'Equipe' }}{% endblock %}
+{% block titulo %}Editar conta{% endblock %}{% block caminho %}{{ 'Clientes' if destino == 'administracao.clientes' else 'Equipe' }}
+{% if usuario.perfil in ('gestor', 'tecnico', 'logistica') %}
+<section class="leitura cartao perfil-cartao pilha">
+    <h2>Acesso à conta</h2>
+    <p>{{ 'Desativar encerra as sessões. Os chamados e registros são preservados para a equipe.' if usuario.ativa else 'Esta conta está desativada.' }}</p>
+    <form method="post" action="{{ url_for('administracao.situacao_usuario', usuario_id=usuario.id) }}">
+        {{ campo_csrf() }}
+        <button class="botao" name="acao" value="{{ 'desativar' if usuario.ativa else 'reativar' }}">
+            {{ 'Desativar conta' if usuario.ativa else 'Reativar conta' }}
+        </button>
+    </form>
+</section>
+{% endif %}
+{% endblock %}
 {% block conteudo %}
 <a class="voltar" href="{{ url_for(destino) }}">Voltar para a lista</a>
 <header class="cabecalho"><h1>Editar conta</h1><p>{{ usuario.email }} · {{ perfis[usuario.perfil] }}</p></header>
 {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
 <form class="leitura cartao perfil-cartao pilha" method="post">
     {{ campo_csrf() }}
-    <input type="hidden" name="token_admin" value="{{ session.token_admin }}">
+
     <label class="campo">Nome<input name="nome" required maxlength="120" value="{{ request.form.get('nome', usuario.nome) }}"></label>
     {% if usuario.perfil == 'cliente' %}
     <label class="campo">Empresa do cliente<select name="empresa_id" required>
@@ -24,4 +37,17 @@
     {% endif %}
     <button class="botao primario">Salvar alterações</button>
 </form>
+
+{% if usuario.perfil in ('gestor', 'tecnico', 'logistica') %}
+<section class="leitura cartao perfil-cartao pilha">
+    <h2>Acesso à conta</h2>
+    <p>{{ 'Desativar encerra as sessões. Os chamados e registros são preservados para a equipe.' if usuario.ativa else 'Esta conta está desativada.' }}</p>
+    <form method="post" action="{{ url_for('administracao.situacao_usuario', usuario_id=usuario.id) }}">
+        {{ campo_csrf() }}
+        <button class="botao" name="acao" value="{{ 'desativar' if usuario.ativa else 'reativar' }}">
+            {{ 'Desativar conta' if usuario.ativa else 'Reativar conta' }}
+        </button>
+    </form>
+</section>
+{% endif %}
 {% endblock %}

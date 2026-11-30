@@ -1,8 +1,9 @@
-import psycopg
-from flask import Blueprint, redirect, render_template, session, url_for
+from flask import Blueprint, g, render_template, url_for
 from psycopg.rows import dict_row
 
-from perfil import identidade
+from autenticacao import exige_perfil
+
+from banco import banco
 
 
 painel = Blueprint("painel", __name__)
@@ -79,7 +80,7 @@ def gestor(db, _usuario):
               """
               SELECT u.nome AS titulo, concat('N', u.nivel_tecnico, ' · ', count(c.id), ' em atendimento') AS detalhe
               FROM usuarios u LEFT JOIN chamados c ON c.tecnico_id=u.id AND c.status='Em atendimento'
-              WHERE u.perfil='tecnico'
+              WHERE u.perfil='tecnico' AND u.ativa
               GROUP BY u.id ORDER BY count(c.id) DESC, u.nome, u.id LIMIT 5
               """, geral="chamados.equipe_gestor"),
     ]
@@ -178,21 +179,11 @@ PERFIS = {
 
 
 @painel.get("/painel")
+@exige_perfil(*PERFIS)
 def inicio():
-    id, perfil = identidade()
-    if perfil not in PERFIS:
-        return redirect(url_for("acesso.login"), code=303)
-    with psycopg.connect(row_factory=dict_row) as db:
-        usuario = db.execute(
-            """
-            SELECT u.id, u.nome, u.empresa_id FROM usuarios u
-            LEFT JOIN empresas e ON e.id=u.empresa_id
-            WHERE u.id=%s AND u.perfil=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
-            """, (id, perfil),
-        ).fetchone()
-        if not usuario:
-            session.clear()
-            return redirect(url_for("acesso.login"), code=303)
+    usuario = g.usuario
+    perfil = usuario["perfil"]
+    with banco(row_factory=dict_row) as db:
         montar_secoes, atalhos = PERFIS[perfil]
         secoes = montar_secoes(db, usuario)
     return render_template(

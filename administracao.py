@@ -1,11 +1,13 @@
-from secrets import compare_digest, token_urlsafe
 
 import psycopg
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
 
+from autenticacao import exige_perfil
 from acesso import criar_conta_interna
 from fotos import resposta_foto
+
+from banco import banco
 
 
 PERFIS = {"administrador": "Administrador", "gestor": "Gestor", "tecnico": "Técnico", "cliente": "Cliente", "logistica": "Logística"}
@@ -14,21 +16,9 @@ administracao = Blueprint("administracao", __name__, url_prefix="/admin")
 
 
 @administracao.before_request
+@exige_perfil("administrador")
 def exigir_administrador():
-    admin_id = session.get("admin_id")
-    if admin_id is None:
-        return redirect(url_for("acesso.login"), code=303)
-    with psycopg.connect() as conexao:
-        if not conexao.execute(
-            "SELECT 1 FROM usuarios WHERE id = %s AND perfil = 'administrador'", (admin_id,)
-        ).fetchone():
-            abort(403)
-    if "token_admin" not in session:
-        session["token_admin"] = token_urlsafe(32)
-    if request.method == "POST":
-        enviado = request.form.get("token_admin", "")
-        if not compare_digest(session["token_admin"].encode(), enviado.encode()):
-            abort(403)
+    pass
 
 
 # A renomeação usa o ID estável da empresa, preservando contas, solicitações e chamados.
@@ -41,7 +31,7 @@ def unidades_legado():
 def empresas():
     erro = ""
     nome = request.form.get("nome", "").strip()
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         if request.method == "POST":
             if not 1 <= len(nome) <= 120:
                 erro = "Informe um nome de empresa com até 120 caracteres."
@@ -78,7 +68,7 @@ def empresas():
 def remover_empresa(empresa_id):
     if request.form.get("confirmar") != "sim":
         abort(400, description="Confirme a remoção da empresa e das contas vinculadas.")
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         removida = conexao.execute(
             """
             UPDATE empresas SET arquivada_em=CURRENT_TIMESTAMP
@@ -114,11 +104,11 @@ def listar_contas(*, clientes):
     papel = request.args.get("perfil", "") if not clientes else ""
     if papel not in papeis:
         papel = ""
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         lista = conexao.execute(
             """
-            SELECT c.id, c.nome, c.email, c.perfil, u.nome AS empresa,
-                   c.foto_perfil IS NOT NULL AS tem_foto
+            SELECT c.id, c.nome, c.email, c.perfil, c.ativa, u.nome AS empresa,
+                   (c.foto_arquivo IS NOT NULL OR c.foto_perfil IS NOT NULL) AS tem_foto
             FROM usuarios c LEFT JOIN empresas u ON u.id = c.empresa_id
             WHERE c.perfil = ANY(%(papeis)s)
               AND (c.perfil <> 'cliente' OR u.arquivada_em IS NULL)
@@ -160,9 +150,9 @@ def nova_conta():
 @administracao.route("/usuarios/<int:usuario_id>", methods=["GET", "POST"])
 def editar_usuario(usuario_id):
     erro = ""
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         consulta = """
-            SELECT u.id, u.nome, u.email, u.perfil, u.empresa_id, u.nivel_tecnico, u.especialidades
+            SELECT u.id, u.nome, u.email, u.perfil, u.empresa_id, u.nivel_tecnico, u.especialidades, u.ativa
             FROM usuarios AS u LEFT JOIN empresas AS e ON e.id=u.empresa_id
             WHERE u.id=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
         """
@@ -200,9 +190,9 @@ def editar_usuario(usuario_id):
 # O painel consulta miniaturas pelo ID de cada cadastro ou solicitação.
 @administracao.get("/usuarios/<int:usuario_id>/foto")
 def foto_usuario(usuario_id):
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         linha = conexao.execute("""
-            SELECT u.foto_perfil FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            SELECT u.foto_perfil, u.foto_arquivo FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
             WHERE u.id=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
             """, (usuario_id,)).fetchone()
     return resposta_foto(linha)
@@ -210,9 +200,31 @@ def foto_usuario(usuario_id):
 
 @administracao.get("/solicitacoes/<int:pedido_id>/foto")
 def foto_solicitacao(pedido_id):
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         linha = conexao.execute(
-            """SELECT s.foto_perfil FROM solicitacoes_acesso s JOIN empresas e ON e.id=s.empresa_id
+            """SELECT s.foto_perfil, s.foto_arquivo FROM solicitacoes_acesso s JOIN empresas e ON e.id=s.empresa_id
                WHERE s.id=%s AND NOT s.ativada AND e.arquivada_em IS NULL AND s.status IN ('Pendente', 'Aprovada')""", (pedido_id,),
         ).fetchone()
     return resposta_foto(linha)
+
+
+@administracao.post("/usuarios/<int:usuario_id>/situacao")
+def situacao_usuario(usuario_id):
+    acao = request.form.get("acao")
+    if acao not in {"desativar", "reativar"}:
+        abort(400, description="Escolha desativar ou reativar a conta.")
+    ativa = acao == "reativar"
+    with banco() as db:
+        conta = db.execute(
+            """UPDATE usuarios SET ativa=%s, sessao_versao=sessao_versao+1
+               WHERE id=%s AND perfil IN ('gestor', 'tecnico', 'logistica') AND ativa<>%s
+               RETURNING id""", (ativa, usuario_id, ativa),
+        ).fetchone()
+        if not conta:
+            abort(409, description="A conta não está disponível para esta alteração.")
+        db.execute(
+            """UPDATE recuperacoes_senha SET token_hash=NULL, expira_em=NULL, resolvida_em=CURRENT_TIMESTAMP
+               WHERE usuario_id=%s AND resolvida_em IS NULL""", (usuario_id,),
+        )
+    flash("Conta reativada." if ativa else "Conta desativada e sessões encerradas.")
+    return redirect(url_for("administracao.equipe"), code=303)

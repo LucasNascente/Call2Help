@@ -1,0 +1,37 @@
+services:
+  banco:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: call2help
+      POSTGRES_USER: call2help
+      POSTGRES_PASSWORD: ${CALL2HELP_POSTGRES_PASSWORD:-call2help-local}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U call2help -d call2help"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ""
+      PGHOST: banco
+      PGDATABASE: call2help
+      PGUSER: call2help
+      PGPASSWORD: ${CALL2HELP_POSTGRES_PASSWORD:-call2help-local}
+      CALL2HELP_ARQUIVOS: /dados/arquivos
+      SECRET_KEY: ${SECRET_KEY:-}
+    volumes:
+      - arquivos:/dados/arquivos
+    depends_on:
+      banco:
+        condition: service_healthy
+    command: ["sh", "-c", "python migrar.py && exec python -m flask --app app run --host=0.0.0.0"]
+    ports:
+      - "127.0.0.1:5000:5000"
+
+volumes:
+  dados:
+  arquivos:

@@ -1,27 +1,19 @@
-from hmac import compare_digest
 import re
-from secrets import token_urlsafe
 
 import psycopg
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from arquivos import salvar
+from autenticacao import CONTA_ATIVA, identidade
 from fotos import preparar_foto, resposta_foto
 from senhas import REGRA_SENHA, senha_valida
 
+from banco import banco
+
 
 perfil = Blueprint("perfil", __name__)
-CHAVES = {"administrador": "admin_id", "gestor": "gestor_id", "tecnico": "tecnico_id", "cliente": "cliente_id", "logistica": "logistica_id"}
-
-
-def identidade():
-    for papel, chave in CHAVES.items():
-        if session.get(chave) is not None:
-            return session[chave], papel
-    return None, None
-
-
 @perfil.before_app_request
 def abrir_perfil_autenticado():
     # O início abre o painel; o endereço de login autenticado preserva o atalho ao perfil.
@@ -32,32 +24,16 @@ def abrir_perfil_autenticado():
             return redirect(url_for("perfil.conta"))
 
 
-@perfil.app_template_global()
-def avatar_da_sessao():
-    usuario_id, papel = identidade()
-    if usuario_id is None:
-        return None
-    with psycopg.connect(row_factory=dict_row) as conexao:
-        return conexao.execute(
-            """
-            SELECT u.nome, u.foto_perfil IS NOT NULL AS tem_foto
-            FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
-            WHERE u.id=%s AND u.perfil=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
-            """,
-            (usuario_id, papel),
-        ).fetchone()
-
-
 @perfil.get("/perfil/foto")
 def foto():
     usuario_id, papel = identidade()
     if usuario_id is None:
         abort(403)
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         linha = conexao.execute(
-            """
-            SELECT u.foto_perfil FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
-            WHERE u.id=%s AND u.perfil=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+            f"""
+            SELECT u.foto_perfil, u.foto_arquivo FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            WHERE u.id=%s AND u.perfil=%s AND {CONTA_ATIVA}
             """, (usuario_id, papel)
         ).fetchone()
     return resposta_foto(linha)
@@ -75,7 +51,8 @@ def atualizar(conexao, conta, acao):
             raise ValueError("Informe um telefone com DDD, de 8 a 15 dígitos.")
         conexao.execute("UPDATE usuarios SET nome=%s, telefone=%s WHERE id=%s", (nome, telefone or None, usuario_id))
     elif acao == "foto":
-        conexao.execute("UPDATE usuarios SET foto_perfil=%s WHERE id=%s", (preparar_foto(request.files.get("foto")), usuario_id))
+        chave = salvar(preparar_foto(request.files.get("foto")))
+        conexao.execute("UPDATE usuarios SET foto_perfil=NULL, foto_arquivo=%s WHERE id=%s", (chave, usuario_id))
     elif acao in ("email", "senha"):
         if not check_password_hash(conta["senha_hash"], request.form.get("atual", "")):
             raise ValueError("A senha atual está incorreta.")
@@ -91,11 +68,15 @@ def atualizar(conexao, conta, acao):
             if nova != request.form.get("confirmacao"):
                 raise ValueError("As senhas precisam ser iguais.")
             conexao.execute("UPDATE usuarios SET senha_hash=%s WHERE id=%s", (generate_password_hash(nova), usuario_id))
+        nova_versao = conexao.execute(
+            "UPDATE usuarios SET sessao_versao=sessao_versao+1 WHERE id=%s RETURNING sessao_versao", (usuario_id,),
+        ).fetchone()["sessao_versao"]
         # Um link emitido antes de uma troca de credenciais perde a validade.
         conexao.execute(
             """UPDATE recuperacoes_senha SET token_hash=NULL, expira_em=NULL, resolvida_em=CURRENT_TIMESTAMP
                WHERE usuario_id=%s AND resolvida_em IS NULL""", (usuario_id,),
         )
+        return nova_versao
     else:
         abort(400)
 
@@ -105,35 +86,36 @@ def conta():
     usuario_id, papel = identidade()
     if usuario_id is None:
         return redirect(url_for("acesso.login"), code=303)
-    if "token_perfil" not in session:
-        session["token_perfil"] = token_urlsafe(32)
-    consulta = """
-        SELECT u.id, u.nome, u.email, u.telefone, u.perfil, un.nome AS empresa,
-               u.foto_perfil IS NOT NULL AS tem_foto, u.senha_hash
-        FROM usuarios u LEFT JOIN empresas un ON un.id = u.empresa_id
+    consulta = f"""
+        SELECT u.id, u.nome, u.email, u.telefone, u.perfil, u.sessao_versao, e.nome AS empresa,
+               (u.foto_arquivo IS NOT NULL OR u.foto_perfil IS NOT NULL) AS tem_foto, u.senha_hash
+        FROM usuarios u LEFT JOIN empresas e ON e.id = u.empresa_id
         WHERE u.id = %s AND u.perfil = %s
-          AND (u.perfil <> 'cliente' OR un.arquivada_em IS NULL)
+          AND {CONTA_ATIVA}
     """
     if request.method == "POST":
-        if not compare_digest(session["token_perfil"].encode(), request.form.get("token", "").encode()):
-            abort(403)
         consulta += " FOR UPDATE OF u"
     erro = ""
+    sucesso = False
     acao = request.form.get("acao", "")
-    with psycopg.connect(row_factory=dict_row) as conexao:
+    with banco(row_factory=dict_row) as conexao:
         usuario = conexao.execute(consulta, (usuario_id, papel)).fetchone()
-        if not usuario:
+        if not usuario or usuario["sessao_versao"] != session["sessao_versao"]:
             session.clear()
             return redirect(url_for("acesso.login"), code=303)
         if request.method == "POST":
             try:
                 with conexao.transaction():
-                    atualizar(conexao, usuario, acao)
+                    nova_versao = atualizar(conexao, usuario, acao)
             except ValueError as exc:
                 erro = str(exc)
             except psycopg.errors.UniqueViolation:
                 erro = "Este e-mail já está em uso."
             else:
-                flash("Perfil atualizado.")
-                return redirect(url_for("perfil.conta"), code=303)
+                sucesso = True
+    if request.method == "POST" and sucesso:
+        if nova_versao is not None:
+            session["sessao_versao"] = nova_versao
+        flash("Perfil atualizado.")
+        return redirect(url_for("perfil.conta"), code=303)
     return render_template("minha_conta.html", usuario=usuario, erro=erro, acao=acao)

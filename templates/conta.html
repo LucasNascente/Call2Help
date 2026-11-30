@@ -21,11 +21,11 @@
             <div class="pessoa perfil-nome">
                 <span class="avatar">{{ icone('perfil') }}</span>
                 <h2>
-                    {%- if session.get('admin_id') -%}
+                    {%- if (usuario_atual() and usuario_atual().perfil == 'administrador') -%}
                         Administrador
-                    {%- elif session.get('gestor_id') -%}
+                    {%- elif (usuario_atual() and usuario_atual().perfil == 'gestor') -%}
                         Gestor
-                    {%- elif session.get('tecnico_id') -%}
+                    {%- elif (usuario_atual() and usuario_atual().perfil == 'tecnico') -%}
                         Técnico
                     {%- else -%}
                         Cliente
@@ -34,20 +34,20 @@
             </div>
 
             <div class="horizontal">
-                {% if session.get('admin_id') %}
+                {% if (usuario_atual() and usuario_atual().perfil == 'administrador') %}
                     <a class="botao primario" href="{{ url_for('solicitacoes.pedidos_pendentes') }}">
                         Solicitações de acesso
                     </a>
-                {% elif session.get('cliente_id') %}
+                {% elif (usuario_atual() and usuario_atual().perfil == 'cliente') %}
                     <a class="botao primario" href="{{ url_for('chamados.meus_chamados') }}">
                         Ver chamados
                     </a>
                 {% endif %}
 
-                {% if session.get('token_sair') %}
+                {% if usuario_atual() %}
                     <form method="post" action="{{ url_for('acesso.sair') }}">
                         {{ campo_csrf() }}
-                        <input type="hidden" name="token_sair" value="{{ session['token_sair'] }}">
+
                         <button class="botao" type="submit">
                             {{ icone('sair') }}Sair da conta
                         </button>

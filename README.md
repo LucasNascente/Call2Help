@@ -1,30 +1,26 @@
 # Call2Help
 
-Projeto de portfólio para atendimento de chamados de TI, manutenção de equipamentos e serviços de campo. A aplicação usa Python, Flask e Jinja para as páginas e Psycopg para acessar o PostgreSQL.
+Portal de portfólio para atendimento de TI, manutenção de equipamentos e serviços de campo. Usa Flask, Jinja e PostgreSQL. Clientes abrem e acompanham chamados. Gestores organizam a fila, atribuem e escalonam atendimentos. Técnicos registram visitas, peças e resoluções. Logística controla reposições e estoque. A administração gerencia empresas, contas e solicitações de acesso.
 
-## O que funciona hoje
+## Rodar com Docker Compose
 
-- Abrir chamados da empresa do cliente com título, descrição, local de atendimento obrigatório e informações de impacto.
-- Listar chamados e consultar seus detalhes, incluindo a prioridade sugerida.
-- Consultar a fila de chamados abertos por prioridade e tempo de espera. Dentro da mesma prioridade, os chamados mais antigos aparecem primeiro.
-- Solicitar acesso informando nome, e-mail e empresa. O pedido fica pendente, com um pedido pendente por e-mail.
-- Criar a primeira conta de administrador pelo terminal do Flask.
+```sh
+docker compose up --build
+```
 
-| Quem foi afetado | A atividade continua | A atividade parou |
-| --- | --- | --- |
-| Uma pessoa | Baixa (48 h) | Média (24 h) |
-| Uma equipe | Média (24 h) | Alta (12 h) |
-| Toda a filial ou loja | Alta (12 h) | Extrema (4 h) |
+O Compose sobe o PostgreSQL, aguarda o banco ficar pronto, aplica as migrações pendentes e abre o portal em [localhost:5000](http://localhost:5000). Use outro terminal para criar a primeira conta e cadastrar uma empresa pelo painel administrativo.
 
-O SLA de resolução usa horas corridas. O prazo conta da abertura ou da reabertura mais recente e a resolução do técnico encerra a contagem.
+```sh
+docker compose exec app python -m flask --app app acesso criar-admin
+```
 
-Os chamados cadastrados antes das perguntas de impacto aparecem como **Sem dados** na fila e ficam depois dos chamados com prioridade calculada.
+Depois, solicite uma conta de cliente na tela de entrada. Aprove a solicitação no painel administrativo e use **Primeiro acesso pós-aprovação** para definir a senha definitiva. O cadastro de gestor, técnico e logística está em **Equipe**.
 
-O projeto está em desenvolvimento local. O menu reúne as telas disponíveis para teste. Login, permissões por perfil, aprovação das solicitações e atribuição de chamados ainda serão implementados.
+O Compose serve para desenvolvimento local. Os volumes `dados` e `arquivos` guardam, respectivamente, o banco e as mídias entre reinicializações.
 
-## Como rodar no Windows
+## Rodar com Python e PostgreSQL
 
-Você precisa de Python 3.12, PostgreSQL e pgAdmin. Abra o PowerShell na pasta do projeto e execute:
+Crie um banco vazio no PostgreSQL. No Windows, abra o PowerShell na pasta do projeto.
 
 ```powershell
 python -m venv .venv
@@ -32,68 +28,73 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### 1. Preparar o banco
-
-No pgAdmin, crie um banco chamado `call2help`. No **Query Tool** desse banco, execute o conteúdo de cada arquivo abaixo, uma vez e na ordem indicada:
-
-1. `sql/schema.sql`
-2. `sql/002_impacto_chamados.sql`
-3. `sql/003_solicitacoes_acesso.sql`
-4. Execute os demais scripts da pasta `sql/` em ordem numérica, a partir de `004_usuarios.sql`.
-
-Se estiver retomando o projeto em um banco já configurado, execute apenas os scripts que ainda faltam.
-
-Para testar o formulário de acesso, cadastre empresas de exemplo no Query Tool:
-
-```sql
-INSERT INTO empresas (nome)
-VALUES ('Smart Fit'), ('Bio Mundo')
-ON CONFLICT (nome) DO NOTHING;
-```
-
-### 2. Configurar a conexão
-
-Na pasta do `app.py`, crie um arquivo `.env` com os dados do seu PostgreSQL:
+Crie o arquivo `.env`. Gere a sua chave com `python -c "import secrets; print(secrets.token_hex(32))"`.
 
 ```dotenv
 PGHOST=localhost
 PGPORT=5432
 PGDATABASE=call2help
 PGUSER=postgres
-PGPASSWORD='SUA_SENHA_DO_POSTGRES_AQUI'
+PGPASSWORD='SUA_SENHA_DO_POSTGRES'
+SECRET_KEY='COLE_A_CHAVE_GERADA'
 ```
 
-Use em `PGDATABASE` o nome real do banco. Se ele já foi criado como `call2hellp`, por exemplo, mantenha esse nome. O `.env` é ignorado pelo Git. As credenciais e os registros do banco ficam no ambiente local.
-
-Ao publicar atrás de HTTPS, use `CALL2HELP_PRODUCAO=1` no ambiente do servidor para que o cookie de sessão seja enviado somente por HTTPS. Deixe essa variável desativada no ambiente local HTTP. Os formulários usam tokens CSRF e a sessão autenticada dura até 8 horas.
-
-### 3. Criar a primeira conta de administrador
-
-Com o ambiente virtual ativado e o PostgreSQL rodando, execute:
+Você também pode usar `DATABASE_URL` no lugar das variáveis de conexão. Se a chave ficar em branco no ambiente local, o Flask gera uma a cada inicialização e as sessões e convites anteriores perdem a validade. Em produção, habilite `CALL2HELP_PRODUCAO=1`, use HTTPS e mantenha uma chave forte e estável em todos os processos.
 
 ```powershell
+python migrar.py
 python -m flask --app app acesso criar-admin
-```
-
-Informe nome, e-mail e uma senha única de 8 a 128 caracteres, com minúscula, maiúscula, número e símbolo. O terminal pede a confirmação e oculta a senha enquanto você digita. O PostgreSQL armazena o hash da senha. A conta criada será usada na futura tela de login.
-
-### 4. Iniciar o Flask
-
-```powershell
 python -m flask --app app run
 ```
 
-Abra o [Call2Help](http://127.0.0.1:5000) no navegador. Para parar o servidor, pressione **Ctrl + C** no terminal.
+### Banco que já foi instalado manualmente
 
-## Estrutura do projeto
+Faça backup e confirme, pelos registros da instalação, qual foi o último script executado. Informe o nome desse script na primeira execução. O exemplo abaixo assume que o banco já recebeu todos os scripts até o 023.
 
-| Caminho | Conteúdo |
+```powershell
+python migrar.py --adotar-ate 023_recuperacao_de_senha.sql
+```
+
+As próximas atualizações usam somente `python migrar.py`. O histórico registra o conteúdo de cada script aplicado. Alterações futuras de esquema devem entrar em um novo arquivo numerado.
+
+### Fotos e anexos existentes
+
+Novos arquivos ficam no disco, e as rotas também leem dados antigos do banco. Para mover os arquivos existentes, defina `CALL2HELP_ARQUIVOS` para um diretório persistente e execute:
+
+```powershell
+python -m flask --app app migrar-arquivos
+```
+
+No ambiente local, o diretório padrão é `instance/arquivos`. Em instalações com mais de um processo ou servidor, todos precisam acessar o mesmo diretório. Inclua o banco e esse diretório no backup. Faça a migração em janela de manutenção e só retome o serviço depois de conferir a leitura dos arquivos. Se uma gravação no banco falhar depois do arquivo ser salvo, pode sobrar um arquivo sem referência.
+
+## Testes
+
+```powershell
+python -m pip install -r requirements-dev.txt
+$env:CALL2HELP_TEST_DSN = 'postgresql://usuario:senha@localhost:5432/call2help_test'
+python -m pytest -q
+```
+
+Use um banco descartável e um usuário com permissão para criar esquemas. A suíte cria esquemas isolados, executa as migrações e testa as rotas com dados fictícios. Cobre a matriz de SLA, escalonamento, resolução e reabertura, movimentações de estoque, sessões, permissões e desativação de contas.
+
+## SLA
+
+| Quem foi afetado | A atividade continua | A atividade parou |
+| --- | --- | --- |
+| Uma pessoa | Baixa (48 h) | Média (24 h) |
+| Uma equipe | Média (24 h) | Alta (12 h) |
+| Toda a filial ou loja | Alta (12 h) | Extrema (4 h) |
+
+O prazo usa horas corridas desde a abertura ou a última reabertura. A resolução encerra a contagem. Chamados anteriores à coleta de impacto aparecem como **Sem dados**.
+
+## Estrutura
+
+| Área | Arquivos |
 | --- | --- |
-| `app.py` | Configuração do Flask e registro dos Blueprints |
-| `chamados.py` | Rotas de chamados, atribuição, conversa e resolução |
-| `acesso.py` | Login, saída e criação de contas internas |
-| `solicitacoes.py` | Solicitação, aprovação e ativação de contas de clientes |
-| `templates/` | Páginas HTML renderizadas pelo Jinja |
-| `static/css/` | Estilos do portal divididos por área |
-| `sql/` | Scripts para montar e atualizar o banco PostgreSQL |
-| `requirements.txt` | Dependências Python do projeto |
+| Aplicação, autenticação e acesso ao banco | `app.py`, `autenticacao.py`, `seguranca.py`, `banco.py` |
+| Rotas de chamados e transições do atendimento | `chamados.py`, `atendimento.py` |
+| Equipamentos, visitas e estoque | `campo.py`, `logistica.py` |
+| Fotos e anexos | `arquivos.py`, `fotos.py`, `conversa.py` |
+| Esquema e integração | `migrar.py`, `sql/`, `tests/` |
+
+A [arquitetura](ARQUITETURA.md) descreve as fronteiras e transações da aplicação.

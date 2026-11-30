@@ -1,15 +1,16 @@
 import re
-from secrets import token_urlsafe
 
 import click
-import psycopg
-from flask import Blueprint, abort, redirect, render_template, request, session, url_for
+from flask import Blueprint, g, redirect, render_template, request, session, url_for
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
+from autenticacao import CONTA_ATIVA
 from limites_autenticacao import conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa, resposta_limite
 from seguranca import iniciar_sessao
 from senhas import REGRA_SENHA, senha_valida
+
+from banco import banco
 
 
 acesso = Blueprint("acesso", __name__)
@@ -34,13 +35,13 @@ def login():
             return resposta_limite("login.html", segundos, nome_projeto="Call2Help")
 
         # Busca a conta pelo e-mail e identifica o perfil para abrir a tela certa.
-        with psycopg.connect(row_factory=dict_row) as conexao:
+        with banco(row_factory=dict_row) as conexao:
             usuario = conexao.execute(
-                """
+                f"""
                 SELECT u.id, u.senha_hash, u.perfil, u.sessao_versao
                 FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
                 WHERE u.email = %s AND u.perfil IN ('administrador', 'cliente', 'gestor', 'tecnico', 'logistica')
-                  AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
+                  AND {CONTA_ATIVA}
                 """,
                 (email,),
             ).fetchone()
@@ -50,18 +51,9 @@ def login():
             limpar_tentativas_da_conta(email)
             session.clear()
             iniciar_sessao()
-            session["token_sair"] = token_urlsafe(32)
             session["sessao_versao"] = usuario["sessao_versao"]
 
-            chave_por_perfil = {
-                "administrador": "admin_id",
-                "cliente": "cliente_id",
-                "gestor": "gestor_id",
-                "tecnico": "tecnico_id",
-                "logistica": "logistica_id",
-            }
-            perfil = usuario["perfil"]
-            session[chave_por_perfil[perfil]] = usuario["id"]
+            session["user_id"] = usuario["id"]
 
             return redirect(url_for("painel.inicio"), code=303)
 
@@ -74,15 +66,13 @@ def login():
 # Encerra a sessão quando o usuário envia o formulário Sair.
 @acesso.post("/sair")
 def sair():
-    if not any(
-        chave in session
-        for chave in ("admin_id", "cliente_id", "gestor_id", "tecnico_id", "logistica_id")
-    ):
-        return redirect(url_for("acesso.login"), code=303)
-
-    token = session.get("token_sair")
-    if not token or request.form.get("token_sair") != token:
-        abort(403)
+    usuario = g.get("usuario")
+    if usuario:
+        with banco() as db:
+            db.execute(
+                "UPDATE usuarios SET sessao_versao=sessao_versao+1 WHERE id=%s AND sessao_versao=%s",
+                (usuario["id"], usuario["sessao_versao"]),
+            )
 
     session.clear()
     return redirect(url_for("acesso.login"), code=303)
@@ -124,7 +114,7 @@ def criar_conta_interna(nome, email, senha, perfil):
     if not senha_valida(senha):
         raise ValueError(REGRA_SENHA)
     senha_hash = generate_password_hash(senha)
-    with psycopg.connect() as conexao:
+    with banco() as conexao:
         usuario = conexao.execute(
             """
             INSERT INTO usuarios (nome, email, senha_hash, perfil)

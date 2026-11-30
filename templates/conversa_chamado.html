@@ -5,14 +5,12 @@
         <summary>Participantes da conversa</summary>
         <form class="compositor pilha" method="post" action="{{ url_for('chamados.participantes_chamado', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
-            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <label class="campo">E-mail do colega da empresa<input type="email" name="email" maxlength="254" required></label>
             <button class="botao" name="acao" value="convidar">Convidar</button>
         </form>
         {% for pessoa in convidados %}
         <form class="horizontal" method="post" action="{{ url_for('chamados.participantes_chamado', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
-            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <input type="hidden" name="cliente_id" value="{{ pessoa.id }}">
             <span>{{ pessoa.nome }} · {{ pessoa.email }}</span>
             <button class="botao pequeno" name="acao" value="remover">Remover acesso</button>
@@ -41,10 +39,9 @@
             {% endif %}
         {% endfor %}
     </ol>
-    {% if token_mensagem %}
+    {% if chamado.status != 'Encerrado' and (cliente or tecnico) %}
         <form class="compositor" method="post" enctype="multipart/form-data" action="{{ url_for('chamados.enviar_mensagem', chamado_id=chamado.id) }}">
             {{ campo_csrf() }}
-            <input type="hidden" name="token_mensagem" value="{{ token_mensagem }}">
             <div class="campo">
                 <label for="mensagem">Nova mensagem</label>
                 <small id="ajuda-mensagem">Esta conversa é opcional. Use para enviar dúvidas, novidades ou detalhes que ajudem no atendimento.</small>

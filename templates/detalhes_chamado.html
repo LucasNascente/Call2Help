@@ -8,6 +8,7 @@
 {% block caminho %}Chamado #{{ chamado.id }}{% endblock %}
 
 {% block conteudo %}
+{% set pode_resolver = tecnico and chamado.status == 'Em atendimento' %}
 <a class="voltar" href="{{ voltar }}">
     {{ icone('esq') }}{{ rotulo_voltar|default('Chamados') }}
 </a>
@@ -61,9 +62,9 @@
     </section>
 
 
-    {% if demo or relatorio or token_resolucao or historico is not none %}
+    {% if demo or relatorio or pode_resolver or historico is not none %}
     <div class="detalhe-atividades">
-        {% if not demo and (relatorio or token_resolucao) %}
+        {% if not demo and (relatorio or pode_resolver) %}
             <section class="conversa">
                 {% if relatorio %}
                     <h2>Relatório de atendimento</h2>
@@ -88,10 +89,10 @@
                         <p class="texto-livre">{{ relatorio.motivo_reabertura }}</p>
                     {% endif %}
 
-                    {% if token_resposta %}
+                    {% if cliente and chamado.autor_id == usuario_atual().id and chamado.status == 'Resolvido' and not relatorio.resposta_cliente %}
                         <form class="pilha" method="post" action="{{ url_for('chamados.responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
                             {{ campo_csrf() }}
-                            <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
+
                             <button class="botao primario" type="submit" name="acao" value="ciente">
                                 Confirmar ciência e encerrar
                             </button>
@@ -99,7 +100,7 @@
 
                         <form class="pilha" method="post" action="{{ url_for('chamados.responder_relatorio', chamado_id=chamado.id, relatorio_id=relatorio.id) }}">
                             {{ campo_csrf() }}
-                            <input type="hidden" name="token_resposta" value="{{ token_resposta }}">
+
                             <div class="campo">
                                 <label for="motivo">Motivo da reabertura</label>
                                 <textarea id="motivo" name="motivo" rows="3" maxlength="4000" required></textarea>
@@ -109,11 +110,11 @@
                     {% endif %}
                 {% endif %}
 
-                {% if token_resolucao %}
+                {% if tecnico and chamado.status == 'Em atendimento' %}
                     <h2>Registrar resolução</h2>
                     <form class="pilha" method="post" action="{{ url_for('chamados.resolver_chamado', chamado_id=chamado.id) }}">
                         {{ campo_csrf() }}
-                        <input type="hidden" name="token_resolucao" value="{{ token_resolucao }}">
+
                         {% for nome, rotulo in [
                             ('diagnostico', 'Diagnóstico'),
                             ('servico_realizado', 'Serviço realizado'),
@@ -196,7 +197,7 @@
                     </dd>
                 </div>
                 {% endif %}
-                {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) and chamado.email_contato %}
+                {% if not demo and ((usuario_atual() and usuario_atual().perfil == 'gestor') or (usuario_atual() and usuario_atual().perfil == 'tecnico')) and chamado.email_contato %}
                     <div><dt>E-mail do solicitante</dt><dd><a href="mailto:{{ chamado.email_contato|urlencode }}">{{ chamado.email_contato }}</a></dd></div>
                     {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
                 {% endif %}
@@ -220,7 +221,7 @@
             </dl>
         </section>
 
-        {% if not demo and (session.get('gestor_id') or session.get('tecnico_id')) %}
+        {% if not demo and ((usuario_atual() and usuario_atual().perfil == 'gestor') or (usuario_atual() and usuario_atual().perfil == 'tecnico')) %}
         <section><a class="botao" href="{{ url_for('campo.chamado', chamado_id=chamado.id) }}">Equipamento e visitas</a> <a class="botao" href="{{ url_for('logistica.chamado_pecas', chamado_id=chamado.id) }}">Peças</a></section>
         {% endif %}
 
@@ -232,7 +233,7 @@
                 <h2>{{ 'Redistribuir chamado' if chamado.tecnico_id else 'Atribuir chamado' }}</h2>
                 <form id="form-atribuicao" class="pilha" method="post" action="{{ url_for('chamados.atribuir_chamado', chamado_id=chamado.id) }}" data-validar data-form-atribuicao>
                     {{ campo_csrf() }}
-                    <input type="hidden" name="token_atribuicao" value="{{ token_atribuicao }}">
+
                     <div class="campo">
                         <label for="tecnico_id">Técnico responsável</label>
                         <select id="tecnico_id" name="tecnico_id" required aria-describedby="erro-tecnico_id"{% if erros_atribuicao.get('tecnico_id') %} aria-invalid="true"{% endif %}>

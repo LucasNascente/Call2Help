@@ -326,3 +326,10 @@
 }
 
 
+
+@media (max-width: 48rem) {
+    .tabela-fila .col-prioridade {
+        display: block;
+        grid-column: 1 / -1;
+    }
+}

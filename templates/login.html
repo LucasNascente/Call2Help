@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set logado = session.get('admin_id') or session.get('cliente_id') or session.get('gestor_id') or session.get('tecnico_id') or session.get('logistica_id') %}
+{% set logado = (usuario_atual() and usuario_atual().perfil == 'administrador') or (usuario_atual() and usuario_atual().perfil == 'cliente') or (usuario_atual() and usuario_atual().perfil == 'gestor') or (usuario_atual() and usuario_atual().perfil == 'tecnico') or (usuario_atual() and usuario_atual().perfil == 'logistica') %}
 {% from "componentes.html" import icone, senha, erro_campo %}
 {% block titulo %}{{ 'Meu perfil' if logado else 'Entrar' }}{% endblock %}
 {% block caminho %}Perfil{% endblock %}

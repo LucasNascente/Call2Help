@@ -1,0 +1,7 @@
+{% if navegacao.anterior or navegacao.proxima %}
+<nav class="horizontal paginacao" aria-label="{{ rotulo_paginacao|default('Paginação') }}">
+    {% if navegacao.anterior %}<a class="botao pequeno" href="{{ navegacao.anterior }}" rel="prev">Anterior</a>{% endif %}
+    <span>Página {{ navegacao.pagina }}</span>
+    {% if navegacao.proxima %}<a class="botao pequeno" href="{{ navegacao.proxima }}" rel="next">Próxima</a>{% endif %}
+</nav>
+{% endif %}

@@ -7,7 +7,6 @@
     <form class="cartao perfil-cartao pilha" method="post">
         {{ campo_csrf() }}
         <h2>Cadastrar equipamento</h2>
-        <input type="hidden" name="token_campo" value="{{ session.token_campo }}">
         <label class="campo">Empresa<select name="empresa_id" required>
             <option value="">Selecione</option>{% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}
         </select></label>
@@ -20,7 +19,8 @@
         <h2>Equipamentos cadastrados</h2>
         {% for item in equipamentos %}
         <p><a href="{{ url_for('campo.equipamento', equipamento_id=item.id) }}">{{ item.nome }} · {{ item.patrimonio }}</a><br><small>{{ item.empresa }}{% if item.local %} · {{ item.local }}{% endif %}</small></p>
-        {% else %}<p>Nenhum equipamento cadastrado.</p>{% endfor %}
+        {% else %}<p>Nenhum equipamento nesta página.</p>{% endfor %}
+        {% include "paginacao.html" %}
     </section>
 </div>
 {% endblock %}

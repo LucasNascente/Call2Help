@@ -1,32 +1,23 @@
 from datetime import datetime
-from secrets import compare_digest, token_urlsafe
 
-import psycopg
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
 
-from perfil import identidade
+from autenticacao import exige_perfil, identidade
+
+from banco import banco
+from paginacao import intervalo, pagina_atual, paginar
 
 
 campo = Blueprint("campo", __name__)
 
 
 @campo.before_request
+@exige_perfil("gestor", "tecnico")
 def conferir_acesso():
     usuario, papel = identidade()
-    if papel not in {"gestor", "tecnico"}:
-        abort(403)
-    with psycopg.connect() as db:
-        if not db.execute("SELECT 1 FROM usuarios WHERE id=%s AND perfil=%s", (usuario, papel)).fetchone():
-            abort(403)
     g.campo_usuario = usuario
     g.campo_gestor = papel == "gestor"
-    if "token_campo" not in session:
-        session["token_campo"] = token_urlsafe(32)
-    if request.method == "POST":
-        recebido = request.form.get("token_campo", "")
-        if not compare_digest(session["token_campo"].encode(), recebido.encode()):
-            abort(403)
 
 
 def chamado_acessivel(db, chamado_id, *, bloquear=False):
@@ -48,7 +39,8 @@ def equipamentos():
     if not g.campo_gestor:
         abort(403)
     erro = ""
-    with psycopg.connect(row_factory=dict_row) as db:
+    pagina = pagina_atual()
+    with banco(row_factory=dict_row) as db:
         if request.method == "POST":
             empresa = request.form.get("empresa_id", type=int)
             patrimonio = request.form.get("patrimonio", "").strip().upper()
@@ -70,14 +62,15 @@ def equipamentos():
         itens = db.execute(
             """SELECT eq.id, eq.nome, eq.patrimonio, eq.local, e.nome AS empresa
                FROM equipamentos eq JOIN empresas e ON e.id=eq.empresa_id
-               ORDER BY e.nome, eq.nome, eq.patrimonio"""
+               ORDER BY e.nome, eq.nome, eq.patrimonio, eq.id LIMIT %s OFFSET %s""", intervalo(pagina)
         ).fetchall()
-    return render_template("equipamentos.html", equipamentos=itens, empresas=empresas, erro=erro)
+    itens, navegacao = paginar(itens, pagina)
+    return render_template("equipamentos.html", equipamentos=itens, empresas=empresas, erro=erro, navegacao=navegacao)
 
 
 @campo.get("/equipamentos/<int:equipamento_id>")
 def equipamento(equipamento_id):
-    with psycopg.connect(row_factory=dict_row) as db:
+    with banco(row_factory=dict_row) as db:
         item = db.execute(
             """SELECT eq.*, e.nome AS empresa FROM equipamentos eq JOIN empresas e ON e.id=eq.empresa_id
                WHERE eq.id=%s AND (%s OR EXISTS(
@@ -148,7 +141,7 @@ def encerrar_visita(db, chamado, acao):
 
 @campo.route("/chamados/<int:chamado_id>/campo", methods=["GET", "POST"])
 def chamado(chamado_id):
-    with psycopg.connect(row_factory=dict_row) as db:
+    with banco(row_factory=dict_row) as db:
         item = chamado_acessivel(db, chamado_id, bloquear=request.method == "POST")
         editavel = item["status"] in {"Aberto", "Em atendimento"}
         if request.method == "POST":

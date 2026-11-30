@@ -1,13 +1,13 @@
 {% from 'componentes.html' import marca, tema, menu, icone, rosto with context %}
 {% set visual = visual|default(false) %}
-{% set cliente = session.get('cliente_id') %}
-{% set admin = session.get('admin_id') %}
-{% set gestor = session.get('gestor_id') %}
-{% set tecnico = session.get('tecnico_id') %}
-{% set logistica = session.get('logistica_id') %}
+{% set cliente = (usuario_atual() and usuario_atual().perfil == 'cliente') %}
+{% set admin = (usuario_atual() and usuario_atual().perfil == 'administrador') %}
+{% set gestor = (usuario_atual() and usuario_atual().perfil == 'gestor') %}
+{% set tecnico = (usuario_atual() and usuario_atual().perfil == 'tecnico') %}
+{% set logistica = (usuario_atual() and usuario_atual().perfil == 'logistica') %}
 {% set rota = request.endpoint %}
 {% set publica = not visual and (rota in ('solicitacoes.solicitar_acesso','solicitacoes.ativar_conta','solicitacoes.identificar_pedido','solicitacoes.definir_senha','recuperacao.solicitar','recuperacao.redefinir') or (not (cliente or admin or gestor or tecnico or logistica) and rota in ('inicio','acesso.login'))) %}
-{% set pessoa = avatar_da_sessao() if not visual and not publica else none %}
+{% set pessoa = usuario_atual() if not visual and not publica else none %}
 {% set foto_atual = url_for('perfil.foto') if pessoa and pessoa.tem_foto else none %}
 {% if visual %}
     {% set itens = [('lista',url_for('inicio',visual='lista'),'ticket','Chamados'),
