@@ -14,11 +14,14 @@ from migrar import migrar
 SENHA = "ChaveDeTeste#812"
 
 
+def pytest_sessionstart(session):
+    if not session.config.option.collectonly and not (os.getenv("CALL2HELP_TEST_DSN") or "").strip():
+        raise pytest.UsageError("Defina CALL2HELP_TEST_DSN para executar os testes de integração.")
+
+
 @pytest.fixture
 def sistema(tmp_path):
-    dsn = os.getenv("CALL2HELP_TEST_DSN")
-    if not dsn:
-        pytest.skip("Defina CALL2HELP_TEST_DSN para executar os testes de integração.")
+    dsn = os.environ["CALL2HELP_TEST_DSN"]
     schema = "teste_call2help_" + uuid4().hex
     with psycopg.connect(dsn, autocommit=True, connect_timeout=5) as admin:
         admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
