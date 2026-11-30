@@ -14,24 +14,24 @@ def parametros_chamado(chamado_id, usuario):
             "empresa": usuario["empresa_id"], "usuario": usuario["id"]}
 
 
-def inserir_chamado(conexao, usuario, titulo, descricao, impacto, atividade_continua, local_atendimento, foto):
+def inserir_chamado(conexao, usuario, titulo, descricao, impacto, atividade_continua, local_atendimento, foto, categoria):
     return conexao.execute(
         """
         INSERT INTO chamados (
             titulo, descricao, impacto, atividade_continua,
-            autor_id, empresa_id, local_atendimento, foto_arquivo
+            autor_id, empresa_id, local_atendimento, foto_arquivo, categoria
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
-        (titulo, descricao, impacto, atividade_continua, usuario['id'], usuario['empresa_id'], local_atendimento, foto),
+        (titulo, descricao, impacto, atividade_continua, usuario['id'], usuario['empresa_id'], local_atendimento, foto, categoria),
     ).fetchone()[0]
 
 
 def listar_da_empresa(conexao, usuario_id, empresa_id):
     return conexao.execute(
         """
-        SELECT c.id, c.titulo,
+        SELECT c.id, c.titulo, c.categoria,
                EXISTS (SELECT 1 FROM participantes_chamado p
                        WHERE p.chamado_id=c.id AND p.cliente_id=%s) AS convidado
         FROM chamados c
@@ -52,7 +52,7 @@ def buscar_foto(conexao, chamado_id, usuario):
 def buscar_detalhes(conexao, chamado_id, usuario):
     return conexao.execute(
         f"""
-        SELECT c.id, c.titulo, c.descricao, c.status, c.impacto,
+        SELECT c.id, c.titulo, c.categoria, c.descricao, c.status, c.impacto,
                c.local_atendimento, e.nome AS empresa, (c.foto_arquivo IS NOT NULL OR c.foto_problema IS NOT NULL) AS tem_foto,
                c.nivel_exigido, u.nivel_tecnico AS nivel_responsavel,
                s.prioridade, s.horas AS sla_horas, s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
@@ -120,17 +120,18 @@ def ultimo_relatorio(conexao, chamado_id):
     ).fetchone()
 
 
-def listar_tecnicos_disponiveis(conexao):
+def listar_tecnicos_disponiveis(conexao, categoria):
     return conexao.execute(
         """
-        SELECT u.id, u.nome, u.nivel_tecnico, u.especialidades, count(c.id) AS ativos
+        SELECT u.id, u.nome, u.nivel_tecnico, u.especialidades, count(c.id) AS ativos,
+               %s = ANY(u.categorias_tecnicas) AS sugerido
         FROM usuarios AS u
         LEFT JOIN chamados AS c
             ON c.tecnico_id = u.id AND c.status = 'Em atendimento'
         WHERE u.perfil = 'tecnico' AND u.ativa
         GROUP BY u.id
-        ORDER BY u.nivel_tecnico, ativos, u.nome, u.id
-        """,
+        ORDER BY sugerido DESC, u.nivel_tecnico, ativos, u.nome, u.id
+        """, (categoria,),
     ).fetchall()
 
 
@@ -211,7 +212,7 @@ def buscar_relatorio_pdf(conexao, chamado_id, relatorio_id, usuario):
 def listar_atendimentos(conexao, tecnico_id):
     return conexao.execute(
         """
-        SELECT c.id, c.titulo, c.status, s.prioridade,
+        SELECT c.id, c.titulo, c.categoria, c.status, s.prioridade,
                s.prazo_local AS sla_prazo, s.situacao AS sla_situacao
         FROM chamados c JOIN sla_chamados s ON s.id=c.id
         WHERE c.tecnico_id = %s
@@ -232,10 +233,10 @@ def listar_equipe(conexao):
     ).fetchall()
 
 
-def listar_fila(conexao, busca, prioridade, limite, deslocamento):
+def listar_fila(conexao, busca, prioridade, categoria, limite, deslocamento):
     return conexao.execute(
         """
-        SELECT c.id, c.titulo, c.status, s.prioridade,
+        SELECT c.id, c.titulo, c.categoria, c.status, s.prioridade,
                s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
                u.nome AS responsavel,
                FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - c.criado_em)) / 60)
@@ -246,8 +247,9 @@ def listar_fila(conexao, busca, prioridade, limite, deslocamento):
         WHERE c.status IN ('Aberto', 'Em atendimento')
           AND (%s='' OR strpos(lower(c.titulo), lower(%s))>0 OR c.id::text=%s)
           AND (%s='' OR coalesce(s.prioridade, 'Sem dados')=%s)
+          AND (%s='' OR c.categoria=%s)
         ORDER BY s.horas NULLS LAST, s.prazo, c.criado_em, c.id
         LIMIT %s OFFSET %s
         """,
-        (busca, busca, busca.removeprefix('#'), prioridade, prioridade, limite, deslocamento),
+        (busca, busca, busca.removeprefix('#'), prioridade, prioridade, categoria, categoria, limite, deslocamento),
     ).fetchall()

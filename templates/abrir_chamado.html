@@ -16,11 +16,14 @@
                 <input id="titulo" name="titulo" required value="{{ ('Impressora sem conexão' if situacao!='invalido' else '') if demo else titulo|default('') }}" placeholder="Resuma o problema" {% if situacao=='invalido' %}aria-invalid="true"{% endif %} aria-describedby="erro-titulo">
                 {{ erro_campo('titulo',{'titulo':'Informe o assunto do chamado.'} if situacao=='invalido' else {}) }}
             </div>
-            {% if demo %}
-            <div class="dupla">
-                <div class="campo"><label for="categoria">Categoria <em>*</em></label><select id="categoria"><option>Suporte de TI</option><option>Manutenção de equipamentos</option><option>Serviços de campo</option></select></div>
+            <div class="campo"><label for="categoria">Categoria <em>*</em></label>
+                <select id="categoria" name="categoria" required>
+                    <option value="">Selecione a categoria</option>
+                    {% for opcao in categorias_chamado %}
+                    <option{% if categoria == opcao %} selected{% endif %}>{{ opcao }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            {% endif %}
             <div class="campo">
                 <label for="local_atendimento">Local de atendimento <em>*</em></label>
                 <input id="local_atendimento" name="local_atendimento" maxlength="200" required aria-describedby="erro-local_atendimento"

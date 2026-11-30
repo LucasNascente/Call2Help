@@ -202,8 +202,8 @@
                     {% if chamado.telefone_contato %}<div><dt>Telefone do solicitante</dt><dd><a href="tel:{{ chamado.telefone_contato }}">{{ chamado.telefone_contato }}</a></dd></div>{% endif %}
                 {% endif %}
                 <div><dt>Responsável</dt><dd>{{ chamado.responsavel or 'Não atribuído' }}{% if chamado.nivel_responsavel %} · N{{ chamado.nivel_responsavel }}{% endif %}</dd></div>
+                <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
                 {% if demo %}
-                    <div><dt>Categoria</dt><dd>{{ chamado.categoria }}</dd></div>
                     <div><dt>Empresa</dt><dd>Empresa de exemplo</dd></div>
                     <div><dt>Local de atendimento</dt><dd>{{ chamado.local }}</dd></div>
                 {% else %}
@@ -240,7 +240,7 @@
                             <option value="">Selecione um técnico</option>
                             {% for tecnico in tecnicos %}
                                 <option value="{{ tecnico.id }}"{% if tecnico.nivel_tecnico < chamado.nivel_exigido %} disabled{% endif %}{% if tecnico.id == tecnico_selecionado %} selected{% endif %}>
-                                    N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento)
+                                    N{{ tecnico.nivel_tecnico }} · {{ tecnico.nome }}{% if tecnico.especialidades %} · {{ tecnico.especialidades }}{% endif %} ({{ tecnico.ativos }} em atendimento){% if tecnico.sugerido and tecnico.nivel_tecnico >= chamado.nivel_exigido %} · Sugerido para {{ chamado.categoria }}{% endif %}
                                 </option>
                             {% endfor %}
                         </select>

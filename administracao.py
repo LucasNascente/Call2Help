@@ -3,6 +3,7 @@ import psycopg
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from psycopg.rows import dict_row
 
+from categorias import CATEGORIAS
 from autenticacao import exige_perfil
 from acesso import criar_conta_interna
 from fotos import resposta_foto
@@ -152,7 +153,7 @@ def editar_usuario(usuario_id):
     erro = ""
     with banco(row_factory=dict_row) as conexao:
         consulta = """
-            SELECT u.id, u.nome, u.email, u.perfil, u.empresa_id, u.nivel_tecnico, u.especialidades, u.ativa
+            SELECT u.id, u.nome, u.email, u.perfil, u.empresa_id, u.nivel_tecnico, u.especialidades, u.categorias_tecnicas, u.ativa
             FROM usuarios AS u LEFT JOIN empresas AS e ON e.id=u.empresa_id
             WHERE u.id=%s AND (u.perfil <> 'cliente' OR e.arquivada_em IS NULL)
         """
@@ -171,16 +172,21 @@ def editar_usuario(usuario_id):
                 empresa_id = request.form.get("empresa_id" if "empresa_id" in request.form else "unidade_id", type=int)
                 if not conexao.execute("SELECT id FROM empresas WHERE id=%s AND arquivada_em IS NULL FOR SHARE", (empresa_id,)).fetchone():
                     erro = "Selecione uma empresa cadastrada."
+            categorias = usuario["categorias_tecnicas"]
             nivel, especialidades = usuario["nivel_tecnico"], usuario["especialidades"]
             if usuario["perfil"] == "tecnico":
+                if "editar_categorias" in request.form:
+                    categorias = list(dict.fromkeys(request.form.getlist("categorias_tecnicas")))
+                    if any(categoria not in CATEGORIAS for categoria in categorias):
+                        erro = "Selecione apenas as categorias disponíveis."
                 nivel = request.form.get("nivel_tecnico", nivel, type=int)
                 especialidades = request.form.get("especialidades", especialidades).strip()
                 if nivel not in (1, 2, 3) or len(especialidades) > 160:
                     erro = "Informe um nível de N1 a N3 e até 160 caracteres nas especialidades."
             if not erro:
                 conexao.execute(
-                    """UPDATE usuarios SET nome=%s, empresa_id=%s, nivel_tecnico=%s, especialidades=%s
-                       WHERE id=%s""", (nome, empresa_id, nivel, especialidades, usuario_id),
+                    """UPDATE usuarios SET nome=%s, empresa_id=%s, nivel_tecnico=%s, especialidades=%s, categorias_tecnicas=%s
+                       WHERE id=%s""", (nome, empresa_id, nivel, especialidades, categorias, usuario_id),
                 )
                 flash("Dados da conta atualizados.")
                 return redirect(url_for(destino), code=303)

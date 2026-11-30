@@ -21,6 +21,12 @@
     <label class="campo">Nível técnico<select name="nivel_tecnico">
         {% for n in (1,2,3) %}<option value="{{ n }}"{% if usuario.nivel_tecnico == n %} selected{% endif %}>N{{ n }}</option>{% endfor %}
     </select></label>
+    <fieldset class="campo"><legend>Categorias de atendimento</legend>
+        <input type="hidden" name="editar_categorias" value="1">
+        {% for categoria in categorias_chamado %}
+        <label><input type="checkbox" name="categorias_tecnicas" value="{{ categoria }}"{% if categoria in (request.form.getlist('categorias_tecnicas') if request.form else usuario.categorias_tecnicas) %} checked{% endif %}> {{ categoria }}</label>
+        {% endfor %}
+    </fieldset>
     <label class="campo">Especialidades<input name="especialidades" maxlength="160" placeholder="Ex.: Redes, impressoras" value="{{ request.form.get('especialidades', usuario.especialidades) }}"></label>
     {% endif %}
     <button class="botao primario">Salvar alterações</button>

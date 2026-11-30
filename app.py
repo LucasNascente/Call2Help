@@ -9,6 +9,7 @@ from administracao import administracao
 from arquivos import migrar_arquivos
 from banco import configurar_banco
 from campo import campo
+from categorias import CATEGORIAS
 from configuracao import chave_local
 from chamados import chamados
 from logistica import logistica
@@ -48,6 +49,7 @@ def criar_app(config=None):
         app.register_blueprint(blueprint)
     app.add_url_rule("/", endpoint="inicio", view_func=inicio)
     app.add_template_global(lambda: g.get("usuario"), "usuario_atual")
+    app.add_template_global(CATEGORIAS, "categorias_chamado")
     return app
 
 

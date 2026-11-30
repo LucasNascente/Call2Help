@@ -83,6 +83,10 @@ python -m pytest -q
 
 Use um banco descartável e um usuário com permissão para criar esquemas. A suíte cria esquemas isolados, executa as migrações e testa as rotas com dados fictícios. Cobre a matriz de SLA, escalonamento, resolução e reabertura, movimentações de estoque, sessões, permissões e desativação de contas.
 
+## Categorias
+
+As categorias são Hardware, Rede, Software, Impressora e Outros. Chamados anteriores à classificação ficam em Outros. A administração pode informar quais categorias cada técnico atende. Elas orientam a sugestão de atribuição, respeitando o nível exigido do técnico.
+
 ## SLA
 
 | Quem foi afetado | A atividade continua | A atividade parou |

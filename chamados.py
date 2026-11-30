@@ -14,6 +14,7 @@ from atendimento import (
     ChamadoNaoEncontrado, ConflitoAtendimento, ErroAtribuicao, atribuir, registrar_resolucao, registrar_resposta,
 )
 from autenticacao import verificar_perfil
+from categorias import CATEGORIAS
 from conversa import ler_anexo, listar_historico, participantes_da_conversa
 from fotos import preparar_foto, resposta_foto
 
@@ -52,6 +53,7 @@ def carregar_usuario_dos_chamados():
 @chamados.route("/chamados/novo", methods=["GET", "POST"])
 def abrir_chamado():
     titulo = ""
+    categoria = ""
     descricao = ""
     local_atendimento = ""
     erro = ""
@@ -60,6 +62,7 @@ def abrir_chamado():
         titulo = request.form.get("titulo", "").strip()
         descricao = request.form.get("descricao", "").strip()
         local_atendimento = request.form.get("local_atendimento", "").strip()
+        categoria = request.form.get("categoria", "Outros")
         impacto = request.form.get("impacto", "")
         resposta_atividade = request.form.get("atividade_continua", "")
 
@@ -67,6 +70,8 @@ def abrir_chamado():
             erro = "Preencha o título e a descrição do chamado."
         elif not 1 <= len(local_atendimento) <= 200:
             erro = "Informe um local de atendimento com até 200 caracteres."
+        elif categoria not in CATEGORIAS:
+            erro = "Selecione uma categoria válida."
         elif impacto not in ("pessoa", "equipe", "unidade"):
             erro = "Selecione quem foi afetado."
         elif resposta_atividade not in ("sim", "nao"):
@@ -86,7 +91,7 @@ def abrir_chamado():
                 with banco() as conexao:
                     chamado_id = repositorio.inserir_chamado(
                         conexao, g.usuario, titulo, descricao, impacto, atividade_continua,
-                        local_atendimento, salvar(foto),
+                        local_atendimento, salvar(foto), categoria,
                     )
             except psycopg.Error:
                 current_app.logger.exception("Falha ao gravar chamado")
@@ -101,6 +106,7 @@ def abrir_chamado():
         "abrir_chamado.html",
         nome_projeto="Call2Help",
         titulo=titulo,
+        categoria=categoria,
         descricao=descricao,
         local_atendimento=local_atendimento,
         erro=erro,
@@ -157,7 +163,7 @@ def detalhes_chamado(chamado_id):
 
         tecnicos = []
         if perfil == "gestor" and chamado["status"] in ("Aberto", "Em atendimento"):
-            tecnicos = repositorio.listar_tecnicos_disponiveis(conexao)
+            tecnicos = repositorio.listar_tecnicos_disponiveis(conexao, chamado["categoria"])
     atribuicao = {}
     if perfil == "gestor" and request.method == "GET":
         tentativa = session.get("erro_atribuicao", {})
@@ -384,12 +390,15 @@ def fila_chamados():
     prioridade = request.args.get("prioridade", "")
     if prioridade not in {"Baixa", "Média", "Alta", "Extrema", "Sem dados"}:
         prioridade = ""
+    categoria = request.args.get("categoria", "")
+    if categoria not in CATEGORIAS:
+        categoria = ""
     with banco(row_factory=dict_row) as conexao:
-        chamados = repositorio.listar_fila(conexao, busca, prioridade, *intervalo(pagina))
+        chamados = repositorio.listar_fila(conexao, busca, prioridade, categoria, *intervalo(pagina))
     chamados, navegacao = paginar(chamados, pagina)
 
     return render_template(
         "fila_chamados.html",
         nome_projeto="Call2Help",
-        chamados=chamados, navegacao=navegacao, busca=busca, prioridade_filtro=prioridade,
+        chamados=chamados, navegacao=navegacao, busca=busca, prioridade_filtro=prioridade, categoria_filtro=categoria,
     )
