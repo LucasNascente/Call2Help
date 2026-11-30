@@ -57,3 +57,22 @@ def test_fila_reutiliza_uma_conexao(sistema, monkeypatch):
     monkeypatch.setattr(pool, "getconn", contar)
     assert gestor.get("/fila").status_code == 200
     assert len(aquisicoes) == 1
+
+
+def test_admin_desativa_cliente_sem_afetar_empresa(sistema):
+    app, db, ids, empresa = sistema
+    admin = entrar(app, "admin")
+    cliente = entrar(app, "cliente")
+    rota = f"/admin/usuarios/{ids['cliente']}/situacao"
+    db.execute("UPDATE usuarios SET empresa_id=%s WHERE id=%s", (empresa, ids["externo"]))
+    colega = entrar(app, "externo")
+    edicao = admin.get(f"/admin/usuarios/{ids['cliente']}").get_data(as_text=True)
+    assert edicao.count(f'action="{rota}"') == 1
+    assert enviar(cliente, rota, acao="desativar").status_code == 403
+    assert enviar(admin, rota, acao="desativar").location == "/admin/clientes"
+    assert cliente.get("/chamados").location == "/login"
+    assert colega.get("/chamados").status_code == 200
+    assert db.execute("SELECT arquivada_em FROM empresas WHERE id=%s", (empresa,)).fetchone() == (None,)
+    assert "Conta desativada" in admin.get("/admin/clientes").get_data(as_text=True)
+    assert enviar(admin, rota, acao="reativar").location == "/admin/clientes"
+    assert entrar(app, "cliente").get("/chamados").status_code == 200

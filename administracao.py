@@ -217,8 +217,11 @@ def situacao_usuario(usuario_id):
     with banco() as db:
         conta = db.execute(
             """UPDATE usuarios SET ativa=%s, sessao_versao=sessao_versao+1
-               WHERE id=%s AND perfil IN ('gestor', 'tecnico', 'logistica') AND ativa<>%s
-               RETURNING id""", (ativa, usuario_id, ativa),
+               WHERE id=%s AND perfil IN ('cliente', 'gestor', 'tecnico', 'logistica') AND ativa<>%s
+                 AND (perfil<>'cliente' OR EXISTS (
+                     SELECT 1 FROM empresas WHERE id=usuarios.empresa_id AND arquivada_em IS NULL
+                 ))
+               RETURNING perfil""", (ativa, usuario_id, ativa),
         ).fetchone()
         if not conta:
             abort(409, description="A conta não está disponível para esta alteração.")
@@ -227,4 +230,5 @@ def situacao_usuario(usuario_id):
                WHERE usuario_id=%s AND resolvida_em IS NULL""", (usuario_id,),
         )
     flash("Conta reativada." if ativa else "Conta desativada e sessões encerradas.")
-    return redirect(url_for("administracao.equipe"), code=303)
+    destino = "administracao.clientes" if conta[0] == "cliente" else "administracao.equipe"
+    return redirect(url_for(destino), code=303)
