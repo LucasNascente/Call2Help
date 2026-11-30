@@ -16,7 +16,7 @@ docker compose exec app python -m flask --app app acesso criar-admin
 
 Depois, solicite uma conta de cliente na tela de entrada. Aprove a solicitação no painel administrativo e use **Primeiro acesso pós-aprovação** para definir a senha definitiva. O cadastro de gestor, técnico e logística está em **Equipe**.
 
-O Compose serve para desenvolvimento local. Os volumes `dados` e `arquivos` guardam, respectivamente, o banco e as mídias entre reinicializações.
+O Compose serve a aplicação com Gunicorn. Os volumes `dados` e `arquivos` guardam, respectivamente, o banco e as mídias entre reinicializações. No modo local do Compose, o volume `config` guarda a chave gerada na primeira execução. Assim, os processos do Gunicorn compartilham a chave e reiniciar ou recriar o contêiner preserva sessões e convites.
 
 ## Rodar com Python e PostgreSQL
 
@@ -66,6 +66,12 @@ python -m flask --app app migrar-arquivos
 ```
 
 No ambiente local, o diretório padrão é `instance/arquivos`. Em instalações com mais de um processo ou servidor, todos precisam acessar o mesmo diretório. Inclua o banco e esse diretório no backup. Faça a migração em janela de manutenção e só retome o serviço depois de conferir a leitura dos arquivos. Se uma gravação no banco falhar depois do arquivo ser salvo, pode sobrar um arquivo sem referência.
+
+## Hospedar com HTTPS
+
+Para um host com Docker, configure `CALL2HELP_PRODUCAO=1`, uma `SECRET_KEY` forte e estável, `CALL2HELP_HOSTS` com o domínio público e `CALL2HELP_POSTGRES_PASSWORD` para um banco novo. Em um volume de banco existente, trocar a variável requer atualizar também a senha da conta no PostgreSQL.
+
+O Compose publica o Gunicorn em `127.0.0.1:5000`. Configure um proxy HTTPS no host para encaminhar para essa porta e preservar o cabeçalho `Host` público. Se o proxy terminar o TLS, configure `CALL2HELP_PROXY_HTTPS=1` e faça o proxy sobrescrever `X-Forwarded-Proto` com o protocolo usado pelo navegador. O cookie de sessão exige HTTPS no modo de produção.
 
 ## Testes
 

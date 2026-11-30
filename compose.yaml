@@ -22,16 +22,22 @@ services:
       PGUSER: call2help
       PGPASSWORD: ${CALL2HELP_POSTGRES_PASSWORD:-call2help-local}
       CALL2HELP_ARQUIVOS: /dados/arquivos
+      CALL2HELP_ARQUIVO_CHAVE: /dados/config/chave
+      CALL2HELP_PRODUCAO: ${CALL2HELP_PRODUCAO:-0}
+      CALL2HELP_PROXY_HTTPS: ${CALL2HELP_PROXY_HTTPS:-0}
+      CALL2HELP_HOSTS: ${CALL2HELP_HOSTS:-}
       SECRET_KEY: ${SECRET_KEY:-}
     volumes:
       - arquivos:/dados/arquivos
+      - config:/dados/config
     depends_on:
       banco:
         condition: service_healthy
-    command: ["sh", "-c", "python migrar.py && exec python -m flask --app app run --host=0.0.0.0"]
+    command: ["sh", "-c", "python -c \"import app\" && python migrar.py && exec gunicorn --bind 0.0.0.0:5000 --workers 2 app:app"]
     ports:
       - "127.0.0.1:5000:5000"
 
 volumes:
   dados:
   arquivos:
+  config:

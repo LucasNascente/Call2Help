@@ -15,3 +15,8 @@ Cada processo tem um pool PostgreSQL. Uma requisição reutiliza a mesma conexã
 O processo de migração serializa a aplicação de scripts e registra seus checksums. A fila filtra no servidor e a fila, o estoque e o cadastro de equipamentos limitam as linhas retornadas por página.
 
 O banco guarda as referências a arquivos novos. O diretório de arquivos fica fora dos recursos públicos do Flask. O serviço verifica as permissões antes da leitura. A migração de binários antigos usa lotes e grava cada arquivo antes de registrar sua referência. Banco e diretório persistente precisam de backup conjunto.
+
+
+## Execução
+
+A imagem Docker executa o WSGI com Gunicorn. No Compose local, a chave é criada uma vez no volume de configuração para que workers e recriações usem a mesma assinatura. Em produção, a chave vem de configuração explícita e o Gunicorn fica atrás de um proxy HTTPS no host.

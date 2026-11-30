@@ -34,3 +34,15 @@ jobs:
       - run: python -m pytest -q
         env:
           CALL2HELP_TEST_DSN: postgresql://call2help:call2help-test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/call2help_test
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: docker compose up --build -d --wait
+      - run: curl --fail --silent --show-error --retry 10 --retry-connrefused http://127.0.0.1:5000/login
+      - if: failure()
+        run: docker compose logs --no-color
