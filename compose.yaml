@@ -34,6 +34,7 @@ services:
       CALL2HELP_SMTP_SENHA: ${CALL2HELP_SMTP_SENHA:-}
       CALL2HELP_EMAIL_DE: ${CALL2HELP_EMAIL_DE:-}
       CALL2HELP_URL_PUBLICA: ${CALL2HELP_URL_PUBLICA:-}
+      CALL2HELP_ENCERRAR_APOS_DIAS: ${CALL2HELP_ENCERRAR_APOS_DIAS:-7}
     volumes:
       - arquivos:/dados/arquivos
       - config:/dados/config

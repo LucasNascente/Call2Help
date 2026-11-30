@@ -85,7 +85,7 @@ Use um banco descartável e um usuário com permissão para criar esquemas. A su
 
 ## E-mails e worker
 
-O Compose inicia o serviço `worker` junto com o portal. Com Python e PostgreSQL locais, abra um segundo terminal no mesmo ambiente e execute `python -m tarefas`.
+O Compose inicia o serviço `worker` junto com o portal. Com Python e PostgreSQL locais, abra um segundo terminal no mesmo ambiente e execute `python -m tarefas`. O worker trata e-mails e verifica a cada minuto se há chamados que podem ser encerrados. O prazo é de **7 dias corridos** desde a última resolução e pode ser configurado em `CALL2HELP_ENCERRAR_APOS_DIAS` antes de iniciar o worker.
 
 Para habilitar e-mail, configure no `.env`:
 
@@ -99,7 +99,7 @@ CALL2HELP_SMTP_USUARIO=usuario
 CALL2HELP_SMTP_SENHA=senha
 ```
 
-O sistema enfileira aprovação e convites, recuperação de senha, respostas do técnico e mudanças no andamento do chamado. O worker oferece até cinco tentativas, com intervalos crescentes, para falhas temporárias. Convites e links vencidos são descartados. Em ambiente sem SMTP, os fluxos manuais de convite e recuperação continuam disponíveis.
+O sistema enfileira aprovação e convites, recuperação de senha, respostas do técnico e mudanças no andamento do chamado. O worker oferece até cinco tentativas, com intervalos crescentes, para falhas temporárias. Convites e links vencidos são descartados. Em ambiente sem SMTP, os fluxos manuais de convite e recuperação continuam disponíveis. O encerramento automático funciona mesmo sem SMTP.
 
 ## Espera e categorias
 

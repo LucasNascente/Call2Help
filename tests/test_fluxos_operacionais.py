@@ -4,6 +4,7 @@ from smtplib import SMTPDataError
 import pytest
 
 from email_fila import processar_email
+from tarefas import encerrar_resolvidos
 from conftest import enviar, entrar
 
 
@@ -49,6 +50,21 @@ def test_pausa_sla_e_reposicao_retomam_o_chamado(sistema):
     assert enviar(logistica, "/estoque", acao="receber", reposicao_id=reposicao).status_code == 303
     assert db.execute("SELECT status FROM chamados WHERE id=%s", (chamado,)).fetchone() == ("Em atendimento",)
     assert db.execute("SELECT count(*) FROM pausas_chamado WHERE chamado_id=%s AND fim IS NOT NULL", (chamado,)).fetchone() == (2,)
+
+
+def test_autoencerramento_ignora_chamado_recente(sistema):
+    app, db, _, _ = sistema
+    rota, chamado, cliente, _, tecnico = iniciar_chamado(sistema)
+    assert resolver(tecnico, rota).status_code == 303
+    with app.app_context():
+        assert encerrar_resolvidos(7) == 0
+    db.execute("UPDATE relatorios_chamado SET criado_em=CURRENT_TIMESTAMP - interval '8 days' WHERE chamado_id=%s", (chamado,))
+    with app.app_context():
+        assert encerrar_resolvidos(7) == 1
+        assert encerrar_resolvidos(7) == 0
+    assert db.execute("SELECT status FROM chamados WHERE id=%s", (chamado,)).fetchone() == ("Encerrado",)
+    assert db.execute("SELECT resposta_cliente FROM relatorios_chamado WHERE chamado_id=%s", (chamado,)).fetchone() == ("automatico",)
+    assert "encerrado automaticamente" in cliente.get(rota).get_data(as_text=True)
 
 
 def test_categoria_sugere_tecnico(sistema):

@@ -58,7 +58,7 @@ EVENTOS = {
         FROM chamados c WHERE c.status='Aberto' AND c.tecnico_id IS NULL
         UNION ALL
         SELECT r.respondido_em, 'chamado', c.id,
-               concat(CASE WHEN r.resposta_cliente='reaberto' THEN 'Chamado reaberto: ' ELSE 'Ciência confirmada: ' END, c.titulo)
+               concat(CASE WHEN r.resposta_cliente='reaberto' THEN 'Chamado reaberto: ' WHEN r.resposta_cliente='automatico' THEN 'Encerrado automaticamente: ' ELSE 'Ciência confirmada: ' END, c.titulo)
         FROM chamados c JOIN relatorios_chamado r ON r.chamado_id=c.id
         WHERE r.resposta_cliente IS NOT NULL
     """,

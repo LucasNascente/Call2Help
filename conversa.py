@@ -31,6 +31,7 @@ def listar_historico(conexao, chamado_id):
             SELECT r.respondido_em, 3, r.id,
                    CASE r.resposta_cliente
                        WHEN 'reaberto' THEN concat('Chamado reaberto. Motivo: ', r.motivo_reabertura)
+                       WHEN 'automatico' THEN 'Chamado encerrado automaticamente após o prazo de resposta.'
                        WHEN 'ciente' THEN 'Ciência confirmada pelo cliente. Chamado encerrado.'
                    END, NULL, NULL
             FROM relatorios_chamado r

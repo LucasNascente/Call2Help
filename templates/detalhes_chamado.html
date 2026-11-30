@@ -82,7 +82,9 @@
                         Baixar PDF
                     </a>
 
-                    {% if relatorio.resposta_cliente == 'ciente' %}
+                    {% if relatorio.resposta_cliente == 'automatico' %}
+                        <p class="aviso">O chamado foi encerrado automaticamente após o prazo de resposta.</p>
+                    {% elif relatorio.resposta_cliente == 'ciente' %}
                         <p>Ciência registrada pelo autor.</p>
                     {% elif relatorio.resposta_cliente == 'reaberto' %}
                         <h3>Motivo da reabertura</h3>
