@@ -15,6 +15,7 @@ from atendimento import (
 )
 from autenticacao import verificar_perfil
 from categorias import CATEGORIAS
+from email_fila import notificar_chamado
 from conversa import ler_anexo, listar_historico, participantes_da_conversa
 from fotos import preparar_foto, resposta_foto
 
@@ -93,6 +94,7 @@ def abrir_chamado():
                         conexao, g.usuario, titulo, descricao, impacto, atividade_continua,
                         local_atendimento, salvar(foto), categoria,
                     )
+                    notificar_chamado(conexao, chamado_id, "Seu chamado foi aberto.")
             except psycopg.Error:
                 current_app.logger.exception("Falha ao gravar chamado")
                 erro = "Não foi possível gravar o chamado. Tente novamente."
@@ -248,6 +250,9 @@ def enviar_mensagem(chamado_id):
             abort(409, description="A conversa foi encerrada com o chamado.")
 
         mensagem = repositorio.inserir_mensagem(conexao, chamado_id, g.usuario["id"], texto, nome, tipo, salvar(anexo))
+
+        if g.usuario["perfil"] == "tecnico":
+            notificar_chamado(conexao, chamado_id, "O técnico respondeu ao seu chamado.")
 
     return redirect(url_for("chamados.detalhes_chamado", chamado_id=chamado_id, _anchor=f"mensagem-{mensagem['id']}"), code=303)
 

@@ -8,6 +8,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from psycopg.rows import dict_row
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from email_fila import email_ativo, enfileirar, link_publico
 from fotos import preparar_foto
 from limites_autenticacao import conferir_credencial, limpar_tentativas_da_conta, reservar_tentativa, resposta_limite
 from arquivos import salvar
@@ -90,10 +91,12 @@ def decidir_solicitacao(pedido_id):
             SET status = %s, empresa_id = COALESCE(%s, empresa_id)
             WHERE id = %s AND status = 'Pendente'
               AND EXISTS (SELECT 1 FROM empresas e WHERE e.id=empresa_id AND e.arquivada_em IS NULL)
-            RETURNING id
+            RETURNING id, email, senha_temporaria_hash IS NOT NULL
             """,
             (status, empresa_id, pedido_id),
         ).fetchone()
+        if pedido and status == "Aprovada" and email_ativo():
+            _enviar_primeiro_acesso(conexao, pedido[0], pedido[1], pedido[2])
 
     if pedido is None:
         flash("A solicitação já foi decidida ou não foi encontrada.")
@@ -224,6 +227,18 @@ def gerar_convite(pedido_id):
     click.echo(f"http://127.0.0.1:5000/ativar-conta/{token}")
 
 
+def _enviar_primeiro_acesso(db, pedido_id, email, tem_temporaria=False):
+    if tem_temporaria:
+        link = link_publico("solicitacoes.identificar_pedido")
+        instrucoes = "Informe seu e-mail e a senha temporária escolhida na solicitação."
+    else:
+        link = link_publico("solicitacoes.ativar_conta", token=assinador_convite().dumps(pedido_id))
+        instrucoes = "Abra o convite em até 24 horas para definir sua senha."
+    enfileirar(db, email, "Call2Help · primeiro acesso",
+               f"Sua solicitação foi aprovada. {instrucoes}\n\n{link}",
+               validade_minutos=None if tem_temporaria else 24 * 60)
+
+
 # Permite à administração emitir um convite pela tela para um pedido já aprovado.
 @solicitacoes.post("/admin/solicitacoes/<int:pedido_id>/convite")
 @exige_perfil("administrador")
@@ -233,6 +248,11 @@ def convite_cliente(pedido_id):
     if pedido is None:
         abort(404, description="Não há um pedido aprovado e aguardando ativação.")
 
+    if email_ativo():
+        with banco() as db:
+            _enviar_primeiro_acesso(db, pedido_id, pedido["email"])
+        flash("Convite colocado na fila de e-mail.")
+        return redirect(url_for("solicitacoes.pedidos_pendentes"), code=303)
     token = assinador_convite().dumps(pedido_id)
     return render_template(
         "convite_cliente.html",

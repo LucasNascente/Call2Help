@@ -7,10 +7,10 @@
     <a class="voltar" href="{{ url_for('acesso.login') }}">{{ icone('esq') }} Voltar para entrar</a>
     <header class="cabecalho">
         <h1>Esqueci minha senha</h1>
-        <p>Informe o e-mail da sua conta para pedir ajuda à administração.</p>
+        <p>{{ 'Informe o e-mail da sua conta para receber um link.' if email_ativo() else 'Informe o e-mail da sua conta para pedir ajuda à administração.' }}</p>
     </header>
     {% if enviado %}
-        <p class="aviso sucesso" role="status">Se houver uma conta ativa com esse e-mail, a administração receberá sua solicitação.</p>
+        <p class="aviso sucesso" role="status">Se houver uma conta ativa com esse e-mail, {{ 'você receberá um link de recuperação.' if email_ativo() else 'a administração receberá sua solicitação.' }}</p>
     {% else %}
         {% if erro %}<p class="aviso erro" role="alert">{{ erro }}</p>{% endif %}
         <form class="pilha" method="post">

@@ -20,3 +20,8 @@ O banco guarda as referências a arquivos novos. O diretório de arquivos fica f
 ## Execução
 
 A imagem Docker executa o WSGI com Gunicorn. No Compose local, a chave é criada uma vez no volume de configuração para que workers e recriações usem a mesma assinatura. Em produção, a chave vem de configuração explícita e o Gunicorn fica atrás de um proxy HTTPS no host.
+
+
+## Processamento em segundo plano
+
+Alterações de estado e e-mails correspondentes são gravados na mesma transação. Um worker reserva itens da fila com`FOR UPDATE SKIP LOCKED`, entrega via SMTP fora da transação e grava o resultado em outra transação. Uma reserva abandonada expira. A entrega é pelo menos uma vez, então uma queda após o aceite pelo SMTP pode repetir uma mensagem. O identificador da mensagem é o mesmo em todas as tentativas. Conteúdos com links são apagados da fila após o envio ou descarte.

@@ -15,7 +15,7 @@ services:
 
   app:
     build: .
-    environment:
+    environment: &ambiente_app
       DATABASE_URL: ""
       PGHOST: banco
       PGDATABASE: call2help
@@ -27,6 +27,13 @@ services:
       CALL2HELP_PROXY_HTTPS: ${CALL2HELP_PROXY_HTTPS:-0}
       CALL2HELP_HOSTS: ${CALL2HELP_HOSTS:-}
       SECRET_KEY: ${SECRET_KEY:-}
+      CALL2HELP_SMTP_HOST: ${CALL2HELP_SMTP_HOST:-}
+      CALL2HELP_SMTP_PORT: ${CALL2HELP_SMTP_PORT:-587}
+      CALL2HELP_SMTP_MODO: ${CALL2HELP_SMTP_MODO:-starttls}
+      CALL2HELP_SMTP_USUARIO: ${CALL2HELP_SMTP_USUARIO:-}
+      CALL2HELP_SMTP_SENHA: ${CALL2HELP_SMTP_SENHA:-}
+      CALL2HELP_EMAIL_DE: ${CALL2HELP_EMAIL_DE:-}
+      CALL2HELP_URL_PUBLICA: ${CALL2HELP_URL_PUBLICA:-}
     volumes:
       - arquivos:/dados/arquivos
       - config:/dados/config
@@ -52,6 +59,17 @@ services:
       timeout: 3s
       start_period: 10s
       retries: 20
+
+  worker:
+    build: .
+    environment: *ambiente_app
+    volumes:
+      - config:/dados/config
+    depends_on:
+      app:
+        condition: service_healthy
+    command: ["python", "-m", "tarefas"]
+    restart: unless-stopped
 
 volumes:
   dados:

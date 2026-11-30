@@ -1,5 +1,6 @@
 """Transições e invariantes do atendimento de chamados."""
 from banco import banco
+from email_fila import notificar_chamado
 
 
 class ConflitoAtendimento(ValueError):
@@ -49,6 +50,7 @@ def registrar_resposta(chamado_id, relatorio_id, usuario_id, empresa_id, acao, m
 
         status = "Encerrado" if acao == "ciente" else "Em atendimento"
         conexao.execute("UPDATE chamados SET status = %s WHERE id = %s", (status, chamado_id))
+        notificar_chamado(conexao, chamado_id, f"O chamado mudou para {status}.")
 
 
 def registrar_resolucao(chamado_id, tecnico_id, diagnostico, servico, conclusao):
@@ -75,6 +77,7 @@ def registrar_resolucao(chamado_id, tecnico_id, diagnostico, servico, conclusao)
             """,
             (chamado_id, tecnico_id, diagnostico, servico, conclusao),
         )
+        notificar_chamado(conexao, chamado_id, 'O atendimento foi resolvido. Confira o relatório e confirme ou reabra no portal.')
 
 
 def atribuir(chamado_id, gestor_id, tecnico_id, escalonar, motivo):
@@ -130,3 +133,4 @@ def atribuir(chamado_id, gestor_id, tecnico_id, escalonar, motivo):
                 """,
                 (chamado_id, gestor_id, tecnico_id, motivo),
             )
+            notificar_chamado(conexao, chamado_id, "O chamado foi atribuído a um técnico.")

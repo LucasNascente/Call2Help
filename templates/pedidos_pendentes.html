@@ -39,7 +39,7 @@
                 </div>
                 <span>{{ p.empresa }}</span>
                 <div class="horizontal">
-                    {% if p.usa_convite %}<button class="botao pequeno" type="submit">Gerar link de primeiro acesso</button>
+                    {% if p.usa_convite %}<button class="botao pequeno" type="submit">{{ 'Enviar convite por e-mail' if email_ativo() else 'Gerar link de primeiro acesso' }}</button>
                     {% else %}<small>Aguardando o cliente definir a senha</small>{% endif %}
                 </div>
             </form>

@@ -83,6 +83,24 @@ python -m pytest -q
 
 Use um banco descartável e um usuário com permissão para criar esquemas. A suíte cria esquemas isolados, executa as migrações e testa as rotas com dados fictícios. Cobre a matriz de SLA, escalonamento, resolução e reabertura, movimentações de estoque, sessões, permissões e desativação de contas.
 
+## E-mails e worker
+
+O Compose inicia o serviço `worker` junto com o portal. Com Python e PostgreSQL locais, abra um segundo terminal no mesmo ambiente e execute `python -m tarefas`.
+
+Para habilitar e-mail, configure no `.env`:
+
+```dotenv
+CALL2HELP_URL_PUBLICA=https://portal.seudominio.com
+CALL2HELP_EMAIL_DE=suporte@seudominio.com
+CALL2HELP_SMTP_HOST=smtp.seuprovedor.com
+CALL2HELP_SMTP_PORT=587
+CALL2HELP_SMTP_MODO=starttls
+CALL2HELP_SMTP_USUARIO=usuario
+CALL2HELP_SMTP_SENHA=senha
+```
+
+O sistema enfileira aprovação e convites, recuperação de senha, respostas do técnico e mudanças no andamento do chamado. O worker oferece até cinco tentativas, com intervalos crescentes, para falhas temporárias. Convites e links vencidos são descartados. Em ambiente sem SMTP, os fluxos manuais de convite e recuperação continuam disponíveis.
+
 ## Categorias
 
 As categorias são Hardware, Rede, Software, Impressora e Outros. Chamados anteriores à classificação ficam em Outros. A administração pode informar quais categorias cada técnico atende. Elas orientam a sugestão de atribuição, respeitando o nível exigido do técnico.

@@ -44,6 +44,7 @@ jobs:
           persist-credentials: false
       - run: docker compose up --build --wait --wait-timeout 90
       - run: curl --fail --silent --show-error --max-time 10 --output /dev/null http://127.0.0.1:5000/login
+      - run: docker compose exec -T worker python -m tarefas --uma-vez
       - if: failure()
         run: |
           docker compose ps --all

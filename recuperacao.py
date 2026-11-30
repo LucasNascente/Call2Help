@@ -1,3 +1,4 @@
+from datetime import timedelta
 from hashlib import sha256
 import re
 from secrets import token_urlsafe
@@ -6,6 +7,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from psycopg.rows import dict_row
 from werkzeug.security import generate_password_hash
 
+from email_fila import email_ativo, enfileirar, link_publico
 from limites_autenticacao import reservar_tentativa, resposta_limite
 from notificacoes import listar_notificacoes
 from autenticacao import CONTA_ATIVA, PERFIS, exige_perfil, identidade
@@ -47,14 +49,27 @@ def solicitar():
             return resposta_limite("esqueci_senha.html", segundos)
 
         # O retorno é o mesmo para contas cadastradas e endereços desconhecidos.
+        token = token_urlsafe(32) if email_ativo() else None
         with banco() as db:
-            db.execute(
-                f"""INSERT INTO recuperacoes_senha (usuario_id)
-                    SELECT u.id FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
+            pedido = db.execute(
+                f"""INSERT INTO recuperacoes_senha (usuario_id, token_hash, expira_em)
+                    SELECT u.id, %s, CURRENT_TIMESTAMP + %s::interval
+                    FROM usuarios u LEFT JOIN empresas e ON e.id=u.empresa_id
                     WHERE u.email=%s AND u.perfil=ANY(%s) AND {CONTA_ATIVA}
-                    ON CONFLICT (usuario_id) WHERE resolvida_em IS NULL DO NOTHING""",
-                (email, list(PERFIS)),
-            )
+                    ON CONFLICT (usuario_id) WHERE resolvida_em IS NULL DO UPDATE
+                    SET token_hash=excluded.token_hash, expira_em=excluded.expira_em,
+                        solicitado_em=CURRENT_TIMESTAMP
+                    WHERE excluded.token_hash IS NOT NULL AND
+                          (recuperacoes_senha.expira_em IS NULL OR recuperacoes_senha.expira_em<=CURRENT_TIMESTAMP)
+                    RETURNING id""",
+                (hash_token(token) if token else None, timedelta(minutes=PRAZO_LINK_MINUTOS) if token else None,
+                 email, list(PERFIS)),
+            ).fetchone()
+            if pedido and token:
+                link = link_publico("recuperacao.redefinir", token=token)
+                enfileirar(db, email, "Call2Help · recuperação de senha",
+                           f"Abra este link para redefinir sua senha em até {PRAZO_LINK_MINUTOS} minutos:\n{link}",
+                           validade_minutos=PRAZO_LINK_MINUTOS)
         return redirect(url_for("recuperacao.solicitar", enviado=1), code=303)
     return render_template("esqueci_senha.html", enviado=request.args.get("enviado") == "1")
 

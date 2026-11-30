@@ -12,6 +12,7 @@ from campo import campo
 from categorias import CATEGORIAS
 from configuracao import chave_local
 from chamados import chamados
+from email_fila import configurar_email, email_ativo, validar_email
 from logistica import logistica
 from painel import painel
 from perfil import perfil as perfil_conta
@@ -34,7 +35,9 @@ def criar_app(config=None):
         ARQUIVOS_DIR=os.getenv("CALL2HELP_ARQUIVOS"),
         PRODUCAO=os.getenv("CALL2HELP_PRODUCAO") == "1",
     )
+    configurar_email(app)
     app.config.update(config or {})
+    validar_email(app)
     if not app.secret_key:
         if app.config["PRODUCAO"]:
             raise RuntimeError("Defina SECRET_KEY no ambiente antes de iniciar o Call2Help em produção.")
@@ -50,6 +53,7 @@ def criar_app(config=None):
     app.add_url_rule("/", endpoint="inicio", view_func=inicio)
     app.add_template_global(lambda: g.get("usuario"), "usuario_atual")
     app.add_template_global(CATEGORIAS, "categorias_chamado")
+    app.add_template_global(email_ativo)
     return app
 
 
