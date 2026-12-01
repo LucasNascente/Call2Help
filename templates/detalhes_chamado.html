@@ -89,6 +89,8 @@
                     {% elif relatorio.resposta_cliente == 'reaberto' %}
                         <h3>Motivo da reabertura</h3>
                         <p class="texto-livre">{{ relatorio.motivo_reabertura }}</p>
+                    {% elif chamado.status == 'Resolvido' and not cliente %}
+                        <p class="aviso">Aguardando a confirmação do cliente que abriu o chamado.</p>
                     {% endif %}
 
                     {% if cliente and chamado.autor_id == usuario_atual().id and chamado.status == 'Resolvido' and not relatorio.resposta_cliente %}
@@ -114,6 +116,7 @@
 
                 {% if tecnico and chamado.status == 'Em atendimento' %}
                     <h2>Registrar resolução</h2>
+                    <p>Depois de registrar a resolução, o cliente que abriu o chamado pode confirmar o encerramento.</p>
                     <form class="pilha" method="post" action="{{ url_for('chamados.resolver_chamado', chamado_id=chamado.id) }}">
                         {{ campo_csrf() }}
 

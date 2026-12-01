@@ -54,8 +54,42 @@ def test_envio_e_migracao_de_fotos_e_anexos(sistema):
     pdf = b"%PDF-1.0\n%%EOF"
     assert enviar(cliente, rota + "/mensagens", anexo=(BytesIO(pdf), "registro.pdf")).status_code == 303
     anexo = db.execute("SELECT id FROM mensagens_chamado WHERE anexo_dados IS NULL AND anexo_arquivo IS NOT NULL").fetchone()[0]
-    assert cliente.get(rota + f"/mensagens/{anexo}/anexo").data == pdf
-    assert entrar(app, "externo").get(rota + "/foto").status_code == 404
+    resposta_pdf = cliente.get(rota + f"/mensagens/{anexo}/anexo?visualizar=1")
+    assert resposta_pdf.data == pdf
+    assert resposta_pdf.headers["Content-Disposition"].startswith("attachment;")
+    externo = entrar(app, "externo")
+    assert externo.get(rota + "/foto").status_code == 404
+
+    foto_chat = BytesIO()
+    Image.new("RGB", (48, 32), "red").save(foto_chat, "PNG")
+    foto_chat.seek(0)
+    assert enviar(cliente, rota + "/mensagens", anexo=(foto_chat, "registro.png")).status_code == 303
+    mensagem = db.execute("SELECT id FROM mensagens_chamado WHERE anexo_tipo='image/jpeg'").fetchone()[0]
+    anexo_foto = rota + f"/mensagens/{mensagem}/anexo"
+    previa = anexo_foto + "?visualizar=1"
+    detalhe = cliente.get(rota).get_data(as_text=True)
+    assert f'href="{previa}" target="_blank"' in detalhe
+    assert f'src="{previa}"' in detalhe
+    assert f'/mensagens/{anexo}/anexo?visualizar' not in detalhe
+    resposta_foto = cliente.get(previa)
+    assert resposta_foto.status_code == 200
+    assert resposta_foto.mimetype == "image/jpeg"
+    assert resposta_foto.headers["Content-Disposition"].startswith("inline;")
+    assert resposta_foto.cache_control.no_store
+    assert resposta_foto.headers["X-Content-Type-Options"] == "nosniff"
+    assert resposta_foto.data.startswith(b"\xff\xd8")
+    assert cliente.get(anexo_foto).headers["Content-Disposition"].startswith("attachment;")
+    assert externo.get(previa).status_code == 404
+
+    gestor = entrar(app, "gestor")
+    assert enviar(gestor, rota + "/atribuir", tecnico_id=ids["tecnico"]).status_code == 303
+    tecnico = entrar(app, "tecnico")
+    assert tecnico.get(previa).data == resposta_foto.data
+
+    # Anexos antigos armazenados no banco usam a mesma URL de visualização.
+    db.execute("UPDATE mensagens_chamado SET anexo_arquivo=NULL, anexo_dados=%s WHERE id=%s",
+               (resposta_foto.data, mensagem))
+    assert tecnico.get(previa).data == resposta_foto.data
 
     db.execute("UPDATE usuarios SET foto_perfil=%s WHERE id=%s", (foto.data, ids["cliente"]))
     assert cliente.get("/perfil/foto").data == foto.data
@@ -66,3 +100,4 @@ def test_envio_e_migracao_de_fotos_e_anexos(sistema):
     assert cliente.get("/perfil/foto").data == foto.data
     repeticao = app.test_cli_runner().invoke(args=["migrar-arquivos"])
     assert repeticao.exit_code == 0 and repeticao.output.startswith("0 arquivo")
+    assert tecnico.get(previa).data == resposta_foto.data

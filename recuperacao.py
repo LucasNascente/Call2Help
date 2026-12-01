@@ -9,7 +9,7 @@ from werkzeug.security import generate_password_hash
 
 from email_fila import email_ativo, enfileirar, link_publico
 from limites_autenticacao import reservar_tentativa, resposta_limite
-from notificacoes import listar_notificacoes
+from notificacoes import abrir_notificacao, listar_notificacoes
 from autenticacao import CONTA_ATIVA, PERFIS, exige_perfil, identidade
 from senhas import REGRA_SENHA, senha_valida
 
@@ -80,8 +80,18 @@ def mensagens():
     if usuario is None:
         return redirect(url_for("acesso.login"), code=303)
     if request.method == "POST":
+        chave = request.form.get("notificacao")
+        if chave is not None:
+            return redirect(abrir_notificacao(usuario, chave), code=303)
         with banco() as db:
-            db.execute("UPDATE usuarios SET notificacoes_vistas_em=CURRENT_TIMESTAMP WHERE id=%s", (usuario,))
+            db.execute(
+                """UPDATE usuarios SET notificacoes_vistas_em=greatest(notificacoes_vistas_em, CURRENT_TIMESTAMP)
+                   WHERE id=%s""", (usuario,),
+            )
+            db.execute(
+                """DELETE FROM notificacoes_lidas l USING usuarios u
+                   WHERE u.id=%s AND l.usuario_id=u.id AND l.ocorrida_em<=u.notificacoes_vistas_em""", (usuario,),
+            )
         return redirect(url_for("recuperacao.mensagens"), code=303)
 
     pedidos = []

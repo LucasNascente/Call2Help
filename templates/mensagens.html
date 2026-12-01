@@ -17,8 +17,15 @@
     <ul class="painel-lista">
         {% for item in notificacoes %}
         <li>
+            {% if item.nova %}
+            <form method="post">
+                {{ campo_csrf() }}
+                <button class="link" type="submit" name="notificacao" value="{{ item.chave }}">{{ item.titulo }}</button>
+                <span class="estado aberto">Nova</span>
+            </form>
+            {% else %}
             <a href="{{ item.url }}">{{ item.titulo }}</a>
-            {% if item.nova %}<span class="estado aberto">Nova</span>{% endif %}
+            {% endif %}
             <time datetime="{{ item.quando.isoformat() }}">{{ item.horario.strftime('%d/%m/%Y às %H:%M') }}</time>
         </li>
         {% endfor %}

@@ -194,7 +194,8 @@ def buscar_relatorio_pdf(conexao, chamado_id, relatorio_id, usuario):
     return conexao.execute(
         """
         SELECT c.titulo, r.diagnostico, r.servico_realizado, r.conclusao_atendimento,
-               u.nome AS tecnico, e.nome AS empresa, c.local_atendimento
+               u.nome AS tecnico, e.nome AS empresa, c.local_atendimento, c.categoria,
+               r.criado_em AT TIME ZONE 'America/Sao_Paulo' AS resolvido_em
         FROM relatorios_chamado AS r
         JOIN chamados AS c ON c.id = r.chamado_id
         LEFT JOIN empresas AS e ON e.id = c.empresa_id
@@ -238,11 +239,12 @@ def listar_fila(conexao, busca, prioridade, categoria, situacao, limite, desloca
         """
         SELECT c.id, c.titulo, c.categoria, c.status, s.prioridade,
                s.prazo_local AS sla_prazo, s.situacao AS sla_situacao,
-               u.nome AS responsavel,
+               u.nome AS responsavel, autor.nome AS solicitante,
                FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - c.criado_em)) / 60)
                    ::integer AS espera_minutos
         FROM chamados AS c
         LEFT JOIN usuarios AS u ON u.id = c.tecnico_id
+        LEFT JOIN usuarios AS autor ON autor.id = c.autor_id
         JOIN sla_chamados s ON s.id=c.id
         WHERE c.status IN ('Aberto', 'Em atendimento', 'Aguardando peça', 'Aguardando cliente')
           AND (%s='' OR strpos(lower(c.titulo), lower(%s))>0 OR c.id::text=%s)

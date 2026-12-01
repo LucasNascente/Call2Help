@@ -1,12 +1,6 @@
-from io import BytesIO
-from xml.sax.saxutils import escape
-
 import psycopg
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, send_file, session, url_for
 from psycopg.rows import dict_row
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import Paragraph, SimpleDocTemplate
 
 import chamados_repositorio as repositorio
 from arquivos import fonte, salvar
@@ -22,6 +16,7 @@ from fotos import preparar_foto, resposta_foto
 
 from banco import banco
 from paginacao import intervalo, pagina_atual, paginar
+from relatorios_pdf import gerar_relatorio_pdf
 
 
 chamados = Blueprint("chamados", __name__)
@@ -253,8 +248,9 @@ def baixar_anexo_mensagem(chamado_id, mensagem_id):
         anexo = repositorio.buscar_anexo(conexao, chamado_id, mensagem_id)
     if not anexo:
         abort(404)
+    visualizar = anexo["anexo_tipo"] == "image/jpeg" and request.args.get("visualizar") == "1"
     resposta = send_file(fonte(anexo["anexo_arquivo"], anexo["anexo_dados"]), mimetype=anexo["anexo_tipo"],
-                         download_name=anexo["anexo_nome"], as_attachment=True)
+                         download_name=anexo["anexo_nome"], as_attachment=not visualizar)
     resposta.headers["X-Content-Type-Options"] = "nosniff"
     resposta.cache_control.no_store = True
     return resposta
@@ -293,29 +289,7 @@ def baixar_relatorio(chamado_id, relatorio_id):
     if relatorio is None:
         abort(404)
 
-    arquivo = BytesIO()
-    estilos = getSampleStyleSheet()
-    documento = SimpleDocTemplate(arquivo, pagesize=A4, title=f"Relatório do chamado #{chamado_id}")
-    pagina = [
-        Paragraph("Call2Help", estilos["Heading2"]),
-        Paragraph(f"Relatório do chamado #{chamado_id}", estilos["Title"]),
-        Paragraph(escape(relatorio["titulo"]), estilos["Heading2"]),
-        Paragraph(f"Técnico: {escape(relatorio['tecnico'])}", estilos["BodyText"]),
-    ]
-    for rotulo, campo in (("Empresa", "empresa"), ("Local de atendimento", "local_atendimento")):
-        if relatorio[campo]:
-            pagina.append(Paragraph(f"{rotulo}: {escape(relatorio[campo])}", estilos["BodyText"]))
-    for rotulo, campo in (
-        ("Diagnóstico", "diagnostico"),
-        ("Serviço realizado", "servico_realizado"),
-        ("Conclusão do Atendimento", "conclusao_atendimento"),
-    ):
-        texto = "<br/>".join(escape(linha) for linha in relatorio[campo].splitlines())
-        pagina.append(Paragraph(rotulo, estilos["Heading2"]))
-        pagina.append(Paragraph(texto, estilos["BodyText"]))
-
-    documento.build(pagina)
-    arquivo.seek(0)
+    arquivo = gerar_relatorio_pdf(chamado_id, relatorio_id, relatorio)
     resposta = send_file(
         arquivo, mimetype="application/pdf", as_attachment=True,
         download_name=f"chamado-{chamado_id}-relatorio-{relatorio_id}.pdf",
@@ -361,7 +335,7 @@ def resolver_chamado(chamado_id):
     except ConflitoAtendimento as erro:
         abort(409, description=str(erro))
 
-    flash("Chamado resolvido. O relatório está disponível no portal.")
+    flash("Chamado resolvido. O cliente que abriu o chamado já pode confirmar o encerramento.")
     return redirect(url_for("chamados.detalhes_chamado", chamado_id=chamado_id), code=303)
 
 # Grava a atribuição e o histórico juntos, inclusive em caso de redistribuição.

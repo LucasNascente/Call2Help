@@ -175,6 +175,9 @@
     .tabela-chamados thead,.tabela-chamados .col-prioridade,.tabela-chamados .col-resp,.assunto small,.assunto .numero {
         display:none;
     }
+    .tabela-fila .assunto small {
+        display:block;
+    }
     .tabela-chamados tbody tr {
         position:relative;
         display:block;

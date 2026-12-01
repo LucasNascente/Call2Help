@@ -798,6 +798,23 @@ details summary {
     margin-top:.3rem;
 }
 
+.foto-mensagem {
+    display:block;
+    width:fit-content;
+    max-width:100%;
+    overflow-wrap:anywhere;
+}
+
+.foto-mensagem img {
+    display:block;
+    width:auto;
+    height:auto;
+    max-width:100%;
+    max-height:16rem;
+    border-radius:var(--raio);
+    margin-bottom:.25rem;
+}
+
 .compositor {
     border-top:1px solid var(--linha);
     padding-top:1rem;

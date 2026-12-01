@@ -28,7 +28,16 @@
                         <div class="remetente"><strong>{{ evento.nome }}</strong></div>
                         {{ data }}
                         {% if evento.texto %}<p class="texto-livre">{{ evento.texto }}</p>{% endif %}
-                        {% if evento.anexo_nome %}<p><a href="{{ url_for('chamados.baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id) }}">{{ evento.anexo_nome }}</a></p>{% endif %}
+                        {% if evento.anexo_tipo == 'image/jpeg' %}
+                            {% set foto = url_for('chamados.baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id, visualizar=1) %}
+                            <p><a class="foto-mensagem" href="{{ foto }}" target="_blank" rel="noopener"
+                                  aria-label="Abrir foto {{ evento.anexo_nome }} em nova aba">
+                                <img src="{{ foto }}" alt="" loading="lazy">
+                                {{ evento.anexo_nome }}
+                            </a></p>
+                        {% elif evento.anexo_nome %}
+                            <p><a href="{{ url_for('chamados.baixar_anexo_mensagem', chamado_id=chamado.id, mensagem_id=evento.id) }}">{{ evento.anexo_nome }}</a></p>
+                        {% endif %}
                     </div>
                 </li>
             {% else %}

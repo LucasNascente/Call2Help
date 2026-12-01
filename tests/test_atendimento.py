@@ -43,6 +43,12 @@ def test_escalonamento_resolucao_e_reabertura(sistema):
     assert db.execute("SELECT status FROM chamados WHERE id=%s", (chamado,)).fetchone() == ("Em atendimento",)
     assert db.execute("SELECT situacao FROM sla_chamados WHERE id=%s", (chamado,)).fetchone() == ("No prazo",)
 
+    assert enviar(especialista, rota + "/resolver", **dados).status_code == 303
+    final = db.execute("SELECT max(id) FROM relatorios_chamado WHERE chamado_id=%s", (chamado,)).fetchone()[0]
+    assert enviar(cliente, rota + f"/relatorios/{rel}/responder", acao="ciente").status_code == 409
+    assert enviar(cliente, rota + f"/relatorios/{final}/responder", acao="ciente").status_code == 303
+    assert db.execute("SELECT status FROM chamados WHERE id=%s", (chamado,)).fetchone() == ("Encerrado",)
+
 
 def test_estoque_nao_recebe_nem_devolve_duas_vezes(sistema):
     app, db, ids, _ = sistema

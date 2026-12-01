@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import re
 from smtplib import SMTPDataError
 
 import pytest
@@ -169,3 +170,32 @@ def test_reabertura_nao_carrega_pausa_do_ciclo_anterior(sistema):
     situacao, pausa = db.execute("SELECT situacao, tempo_pausado FROM sla_chamados WHERE id=%s", (chamado,)).fetchone()
     assert situacao == "No prazo"
     assert pausa == timedelta(hours=2)
+
+
+def test_abertura_marca_so_a_notificacao_selecionada(sistema):
+    rota, _, cliente, gestor, tecnico = iniciar_chamado(sistema)
+    fila = gestor.get("/fila").get_data(as_text=True)
+    assert "Solicitante · cliente" in fila
+    assert "Técnico · tecnico" in fila
+
+    for texto in ("Primeira atualização.", "Segunda atualização."):
+        assert enviar(tecnico, rota + "/mensagens", mensagem=texto).status_code == 303
+    caixa = cliente.get("/mensagens").get_data(as_text=True)
+    chaves = re.findall(r'name="notificacao" value="(mensagem:[^"]+)"', caixa)
+    assert len(chaves) == 2
+    assert "3 notificações novas" in caixa
+
+    resposta = enviar(cliente, "/mensagens", notificacao=chaves[0])
+    assert resposta.status_code == 303
+    assert resposta.location == rota
+    caixa = cliente.get("/mensagens").get_data(as_text=True)
+    assert "2 notificações novas" in caixa
+    assert chaves[0] not in caixa
+    assert chaves[1] in caixa
+    assert caixa.count("Nova mensagem: Pane operacional") == 2
+
+    assert enviar(cliente, "/mensagens", notificacao=chaves[0]).location == rota
+    assert enviar(cliente, "/mensagens").location == "/mensagens"
+    caixa = cliente.get("/mensagens").get_data(as_text=True)
+    assert 'name="notificacao"' not in caixa
+    assert "Marcar tudo como lido" not in caixa
